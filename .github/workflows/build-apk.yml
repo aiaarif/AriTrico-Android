@@ -1,0 +1,80 @@
+name: Build AriTrico Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Ensure Android 35 SDK & Build Tools
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
+          echo "Using SDK root: $SDK_ROOT"
+
+          SDK_MGR=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDK_MGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            SDK_MGR="$(command -v sdkmanager)"
+          else
+            SDK_MGR="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+
+          if [ -n "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          fi
+
+          if [ ! -d "$SDK_ROOT/platforms/android-35" ] || [ ! -d "$SDK_ROOT/build-tools/35.0.0" ]; then
+            if [ -z "$SDK_MGR" ]; then
+              echo "Error: sdkmanager not found and Android 35 SDK is missing."
+              exit 1
+            fi
+            ANDROID_HOME="$SDK_ROOT" "$SDK_MGR" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "Android 35 platform and build-tools 35.0.0 are already installed."
+          fi
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Installable APK
+        run: |
+          gradle assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk AriTrico-v12.0.1.apk
+          ls -lh AriTrico-v12.0.1.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AriTrico-v12.0.1-APK
+          path: AriTrico-v12.0.1.apk
+          retention-days: 90
+
+      - name: Publish Direct APK to Releases (Optional)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v12.0.1-build-${{ github.run_number }}"
+          gh release create "$TAG" AriTrico-v12.0.1.apk             --title "AriTrico v12.0.1 (Build ${{ github.run_number }})"             --notes "Offline-bundled AriTrico Android APK (fix4 blank-screen & OTA validation build) with automatic Netlify updates."             --latest
