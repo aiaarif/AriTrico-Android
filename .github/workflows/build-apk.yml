@@ -66,14 +66,14 @@ jobs:
       - name: Build Installable APK
         run: |
           gradle assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk AriTrico-v12.0.1.apk
-          ls -lh AriTrico-v12.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk AriTrico-v12.1.apk
+          ls -lh AriTrico-v12.1.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AriTrico-v12.0.1-APK
-          path: AriTrico-v12.0.1.apk
+          name: AriTrico-v12.1-APK
+          path: AriTrico-v12.1.apk
           retention-days: 90
 
       - name: Publish Direct APK to Releases (Optional)
@@ -81,5 +81,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v12.0.1-build-${{ github.run_number }}"
-          gh release create "$TAG" AriTrico-v12.0.1.apk             --title "AriTrico v12.0.1 (Build ${{ github.run_number }})"             --notes "Offline-bundled AriTrico Android APK (fix4 blank-screen & OTA validation build) with automatic Netlify updates."             --latest
+          TAG="v12.1-build-${{ github.run_number }}"
+          gh release create "$TAG" AriTrico-v12.1.apk             --title "AriTrico v12.1 (Build ${{ github.run_number }})"             --notes "Offline-bundled AriTrico Android APK (fix4 blank-screen & OTA validation build) with automatic Netlify updates."             --latest

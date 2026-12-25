@@ -6,7 +6,7 @@
   <title>Arif Elettrico</title>
   <meta name="application-name" content="AriTrico" />
   <meta name="apple-mobile-web-app-title" content="AriTrico" />
-  <meta name="app-version" content="12.0.1" />
+  <meta name="app-version" content="12.1" />
   <meta name="description" content="AriTrico — Learn • Design • Simulate. Electrical learning, circuit design and simulation." />
   <style>
     :root {
@@ -897,6 +897,40 @@
       white-space: nowrap;
     }
 
+    /* Component Catalog Category Tabs */
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 2px 0 6px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cat-tab.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
     /* Library Sheet Tabs (Circuits & Kits combined cleanly) */
     .lib-tabs {
       display: grid;
@@ -1609,6 +1643,7 @@
         <span id="compSheetTitle">Add Component</span>
         <button class="sel-btn" onclick="closeSheet('compSheet')">✕</button>
       </div>
+      <div class="cat-tabs" id="compCatTabs"></div>
       <div class="comp-grid" id="compCatalogGrid"></div>
     </div>
   </div>
@@ -1624,7 +1659,7 @@
             <div class="drawer-sub" id="drawerSub">Learn • Design • Simulate</div>
           </div>
         </div>
-        <div class="drawer-badge" id="drawerStdBadge">v12.0.1 • BD · 220/415V</div>
+        <div class="drawer-badge" id="drawerStdBadge">v12.1 • BD · 220/415V</div>
       </div>
 
       <div class="drawer-nav">
@@ -1677,7 +1712,7 @@
         <button class="drawer-item about-bottom" onclick="openAboutPage()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span id="mnAbout">About</span>
-          <span class="drawer-meta" id="mnAboutVer">v12.0.1</span>
+          <span class="drawer-meta" id="mnAboutVer">v12.1</span>
         </button>
         <button class="drawer-item guide-bottom" onclick="goHome()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -1860,6 +1895,22 @@
           { id: "E",  label: "E",  x: 200, y: 120, dir: "down", ring: "#16a34a" }
         ]
       },
+      spd_dc: {
+        name: "DC Surge Protector (SPD)", w: 100, h: 110,
+        terms: [
+          { id: "P", label: "+", x: 25, y: 10, dir: "up", ring: "#dc2626" },
+          { id: "M", label: "−", x: 75, y: 10, dir: "up", ring: "#171717" },
+          { id: "E", label: "PE", x: 50, y: 100, dir: "down", ring: "#16a34a" }
+        ]
+      },
+      spd_ac: {
+        name: "AC Surge Protector (SPD)", w: 100, h: 110,
+        terms: [
+          { id: "L", label: "L", x: 25, y: 10, dir: "up", ring: "#8b4513" },
+          { id: "N", label: "N", x: 75, y: 10, dir: "up", ring: "#1686df" },
+          { id: "E", label: "PE", x: 50, y: 100, dir: "down", ring: "#16a34a" }
+        ]
+      },
       net_meter: {
         name: "Net Meter", w: 110, h: 110,
         terms: [
@@ -1969,6 +2020,27 @@
           { id: "COM",  label: "COM",  x: 30,  y: 110, dir: "down", ring: "#dc2626" },
           { id: "AUTO", label: "AUTO", x: 70,  y: 110, dir: "down", ring: "#7c3aed" },
           { id: "MAN",  label: "MAN",  x: 110, y: 110, dir: "down", ring: "#ea580c" }
+        ]
+      },
+      coil_km: {
+        name: "Contactor Coil (A1-A2)", w: 80, h: 90,
+        terms: [
+          { id: "A1", label: "A1", x: 40, y: 10, dir: "up", ring: "#dc2626" },
+          { id: "A2", label: "A2", x: 40, y: 80, dir: "down", ring: "#111827" }
+        ]
+      },
+      aux_no: {
+        name: "Auxiliary NO (13-14)", w: 80, h: 90,
+        terms: [
+          { id: "13", label: "13", x: 40, y: 10, dir: "up", ring: "#16a34a" },
+          { id: "14", label: "14", x: 40, y: 80, dir: "down", ring: "#16a34a" }
+        ]
+      },
+      aux_nc: {
+        name: "Auxiliary NC (21-22)", w: 80, h: 90,
+        terms: [
+          { id: "21", label: "21", x: 40, y: 10, dir: "up", ring: "#dc2626" },
+          { id: "22", label: "22", x: 40, y: 80, dir: "down", ring: "#dc2626" }
         ]
       },
       float_tank: {
@@ -2934,6 +3006,10 @@
             if (st.on2) union(`${c.id}:C2`, `${c.id}:S2`);
           } else if (c.type === "fan_reg" && (st.step || 0) > 0) {
             union(`${c.id}:L_IN`, `${c.id}:L_OUT`);
+          } else if (c.type === "aux_no") {
+            if (st.energized) union(`${c.id}:13`, `${c.id}:14`);
+          } else if (c.type === "aux_nc") {
+            if (!st.energized) union(`${c.id}:21`, `${c.id}:22`);
           } else if (c.type === "relay") {
             if (st.energized) {
               union(`${c.id}:11`, `${c.id}:14`); union(`${c.id}:21`, `${c.id}:24`);
@@ -3026,13 +3102,18 @@
           return;
         }
 
-        // Coil updates
+        // Coil updates (with Tag-Linked latching across separate Power & Control circuits!)
+        const _normTag = t => String(t || "").trim().toUpperCase();
+        const activeTags = new Set();
         let changed = gridChg;
         for (const c of state.components) {
           const volt = c.state.coilV || "220V";
-          if (c.type === "contactor" || c.type === "relay") {
-            const next = coilNext(c, volt, getPot(`${c.id}:A1`), getPot(`${c.id}:A2`));
-            if (next !== !!c.state.energized) { c.state.energized = next; changed = true; }
+          if (c.type === "contactor" || c.type === "relay" || c.type === "coil_km") {
+            const hasCoilWire = hasPhase(getPot(`${c.id}:A1`)) || getPot(`${c.id}:A1`).has("N") || hasPhase(getPot(`${c.id}:A2`)) || getPot(`${c.id}:A2`).has("N");
+            const direct = hasCoilWire ? coilNext(c, volt, getPot(`${c.id}:A1`), getPot(`${c.id}:A2`)) : false;
+            c.state._directOn = direct;
+            const tg = _normTag(c.tag);
+            if (direct && tg) activeTags.add(tg);
           } else if (c.type === "timer") {
             const next = coilNext(c, volt, getPot(`${c.id}:A1`), getPot(`${c.id}:A2`));
             if (next !== !!c.state.coilOn) {
@@ -3043,6 +3124,17 @@
               if (c.state.mode === "TON" && !next) { c.state.outOn = false; c.state.elapsed = 0; }
               changed = true;
             }
+          }
+        }
+
+        for (const c of state.components) {
+          const tg = _normTag(c.tag);
+          if (c.type === "contactor" || c.type === "relay" || c.type === "coil_km") {
+            const next = !!c.state._directOn || (tg && activeTags.has(tg));
+            if (next !== !!c.state.energized) { c.state.energized = next; changed = true; }
+          } else if (c.type === "aux_no" || c.type === "aux_nc") {
+            const next = !!(tg && activeTags.has(tg));
+            if (next !== !!c.state.energized) { c.state.energized = next; changed = true; }
           }
         }
 
@@ -3498,10 +3590,24 @@
         el("rect", { x: 5, y: 5, width: 220, height: 120, rx: 8, fill: "url(#gHouse)", stroke: "#64748b", "stroke-width": 2, filter: "url(#sh)" }, g);
         [[6, 20], [104, 20]].forEach(([y, hh]) => el("rect", { x: 9, y, width: 212, height: hh, rx: 4, fill: "#94a3b8" }, g));
         el("rect", { x: 22, y: 40, width: 186, height: 38, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.5 }, g);
-        el("text", { x: 115, y: 53, "text-anchor": "middle", fill: "#86efac", "font-size": 8, "font-weight": 900 }, g).textContent = "HYBRID INVERTER";
-        el("text", { x: 115, y: 67, "text-anchor": "middle", fill: ok ? "#4ade80" : "#fbbf24", "font-size": 7.2, "font-weight": 800 }, g).textContent = live ? (c.state.label || "STANDBY") : "STANDBY";
+        el("text", { x: 115, y: 53, "text-anchor": "middle", fill: st.imode === "off" ? "#fde047" : "#86efac", "font-size": 8, "font-weight": 900 }, g).textContent = st.imode === "off" ? "OFF-GRID INVERTER" : "HYBRID INVERTER";
+        el("text", { x: 115, y: 67, "text-anchor": "middle", fill: ok ? "#4ade80" : "#fbbf24", "font-size": 7.2, "font-weight": 800 }, g).textContent = live ? (c.state.label || "STANDBY") : (st.imode === "off" ? "OFF-GRID MODE" : "HYBRID MODE");
         [["#22c55e", ok], ["#eab308", live && !!c.state.gridOk], ["#ef4444", live && /⛔/.test(c.state.label || "")]].forEach(([cl, on], i) => el("circle", { cx: 99 + i * 16, cy: 90, r: 4, fill: on ? cl : "#475569", stroke: "#1e293b", filter: on ? "url(#glow)" : "" }, g));
         [["PV", 45, 34], ["BAT", 185, 34], ["GRID", 45, 100], ["LOAD", 125, 100]].forEach(([t, x, y]) => el("text", { x, y, "text-anchor": "middle", fill: "#475569", "font-size": 7.5, "font-weight": 900 }, g).textContent = t);
+      }
+      else if (c.type === "spd_dc" || c.type === "spd_ac") {
+        const isDC = c.type === "spd_dc";
+        const ok = !st.tripped;
+        el("rect", { x: 8, y: 4, width: 84, height: 102, rx: 7, fill: "url(#gDinCase)", stroke: INK, "stroke-width": 2.3, filter: "url(#sh)" }, g);
+        el("rect", { x: 14, y: 5, width: 72, height: 22, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.1 }, g);
+        el("rect", { x: 30, y: 83, width: 40, height: 22, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.1 }, g);
+        el("line", { x1: 50, y1: 6, x2: 50, y2: 26, stroke: "#1e293b", "stroke-width": 1.3 }, g);
+        el("rect", { x: 14, y: 31, width: 72, height: 48, rx: 4, fill: isDC ? "#eff6ff" : "#fff7ed", stroke: isDC ? "#0284c7" : "#ea580c", "stroke-width": 1.4 }, g);
+        el("rect", { x: 16, y: 33, width: 68, height: 13, rx: 2, fill: isDC ? "#0369a1" : "#c2410c" }, g);
+        el("text", { x: 50, y: 42, "text-anchor": "middle", fill: "#fff", "font-size": 7.0, "font-weight": 900 }, g).textContent = isDC ? "DC SPD" : "AC SPD";
+        el("rect", { x: 33, y: 51, width: 34, height: 12, rx: 3, fill: ok ? "#16a34a" : "#dc2626", stroke: INK, "stroke-width": 1.0 }, g);
+        el("text", { x: 50, y: 59.5, "text-anchor": "middle", fill: "#fff", "font-size": 6.2, "font-weight": 900 }, g).textContent = ok ? "OK" : "BAD";
+        el("text", { x: 50, y: 73, "text-anchor": "middle", fill: "#334155", "font-size": 6.0, "font-weight": 800 }, g).textContent = isDC ? "600V / 40kA" : "275V / 40kA";
       }
       else if (c.type === "net_meter") {
         el("rect", { x: 5, y: 5, width: 100, height: 100, rx: 8, fill: "url(#gHouse)", stroke: "#64748b", "stroke-width": 1.8, filter: "url(#sh)" }, g);
@@ -3683,6 +3789,31 @@
         el("text", { x: 96, y: 74, "text-anchor": "middle", fill: tr ? "#fca5a5" : "#86efac", "font-size": 7.2, "font-weight": 900 }, g).textContent = tr ? "TRIPPED" : "NORMAL";
       }
 
+      else if (c.type === "coil_km") {
+        const on = live && !!st.energized;
+        const burnt = !!st.burnt;
+        el("rect", { x: 8, y: 12, width: 64, height: 66, rx: 8, fill: burnt ? "#451a03" : "url(#gDinCase)", stroke: INK, "stroke-width": 2.2, filter: "url(#sh)" }, g);
+        el("rect", { x: 24, y: 31, width: 32, height: 22, rx: 2, fill: burnt ? "#dc2626" : on ? "#22c55e" : "#f8fafc", stroke: INK, "stroke-width": 2.0, filter: on ? "url(#glow)" : "" }, g);
+        el("line", { x1: 40, y1: 18, x2: 40, y2: 31, stroke: INK, "stroke-width": 2.0 }, g);
+        el("line", { x1: 40, y1: 53, x2: 40, y2: 66, stroke: INK, "stroke-width": 2.0 }, g);
+        el("text", { x: 40, y: 26, "text-anchor": "middle", fill: "#475569", "font-size": 6.5, "font-weight": 900 }, g).textContent = tag || "KM1";
+        el("text", { x: 40, y: 69, "text-anchor": "middle", fill: on ? "#15803d" : "#64748b", "font-size": 6.2, "font-weight": 800 }, g).textContent = burnt ? "BURNT" : (st.coilV || "220V");
+        if (burnt) _drawBurnFX(g, 40, 14, 52, 0.65, 42);
+      }
+      else if (c.type === "aux_no" || c.type === "aux_nc") {
+        const isNO = c.type === "aux_no";
+        const on = live && !!st.energized;
+        const closed = isNO ? on : !on;
+        el("rect", { x: 8, y: 12, width: 64, height: 66, rx: 8, fill: "url(#gDinCase)", stroke: INK, "stroke-width": 2.2, filter: "url(#sh)" }, g);
+        el("rect", { x: 14, y: 22, width: 52, height: 46, rx: 4, fill: closed ? "#dcfce7" : "#f8fafc", stroke: closed ? "#16a34a" : "#94a3b8", "stroke-width": 1.2 }, g);
+        el("line", { x1: 40, y1: 18, x2: 40, y2: 33, stroke: closed ? "#15803d" : INK, "stroke-width": 2.2 }, g);
+        el("line", { x1: 40, y1: 57, x2: 40, y2: 72, stroke: closed ? "#15803d" : INK, "stroke-width": 2.2 }, g);
+        el("circle", { cx: 40, cy: 33, r: 2.3, fill: "#fff", stroke: INK, "stroke-width": 1.2 }, g);
+        el("circle", { cx: 40, cy: 57, r: 2.3, fill: closed ? "#16a34a" : "#fff", stroke: INK, "stroke-width": 1.2 }, g);
+        el("line", { x1: 40, y1: 57, x2: closed ? 40 : (isNO ? 29 : 50), y2: 34, stroke: closed ? "#16a34a" : INK, "stroke-width": 2.4, "stroke-linecap": "round" }, g);
+        el("text", { x: 20, y: 31, "text-anchor": "start", fill: "#475569", "font-size": 6.2, "font-weight": 900 }, g).textContent = tag || "KM1";
+        el("text", { x: 60, y: 65, "text-anchor": "end", fill: isNO ? "#15803d" : "#b91c1c", "font-size": 6.0, "font-weight": 900 }, g).textContent = isNO ? "NO" : "NC";
+      }
       else if (c.type === "relay") {
         const on = live && !!st.energized;
         const burnt = !!st.burnt;
@@ -4499,7 +4630,16 @@
         bar.innerHTML = `<span class="sel-label">${c.tag || COMP_DEFS[c.type].name}</span>`;
         [["↺", -90], ["↻", 90]].forEach(([t, st]) => { const b = document.createElement("button"); b.className = "sel-btn"; b.textContent = t + " 90°"; b.onclick = () => rotateSelected(st); bar.appendChild(b); });
 
-        if (c.type === "contactor" || c.type === "relay" || c.type === "timer") {
+        if (c.type === "contactor" || c.type === "coil_km" || c.type === "aux_no" || c.type === "aux_nc") {
+          ["KM1", "KM2", "KM3", "KM4"].forEach(tg => {
+            const tb = document.createElement("button");
+            tb.className = "sel-btn" + (String(c.tag || "").toUpperCase() === tg ? " active" : "");
+            tb.textContent = tg;
+            tb.onclick = () => { pushHistory(); c.tag = tg; saveLocal(); render(); toast(L("Linked tag: ", "Tag collegato: ") + tg); };
+            bar.appendChild(tb);
+          });
+        }
+        if (c.type === "contactor" || c.type === "relay" || c.type === "timer" || c.type === "coil_km") {
           ["220V", "415V"].forEach(v => {
             const b = document.createElement("button");
             b.className = "sel-btn" + ((c.state.coilV || "220V") === v ? " active" : "");
@@ -5109,8 +5249,8 @@
       supply_1p: "220V Supply (1P)", supply_3p: "415V 3-Phase Supply",
       mcb_sp: "SP MCB (1P)", mcb_dp: "DP MCB (2P)", mcb_rcd: "RCD 30mA", mcb_dc: "DC MCB (2P)", mcb_3p: "3P MCB (3P)",
       pv_array: "Solar PV Panel (DC)", inverter: "Grid-Tie Inverter", hybrid_inv: "Hybrid / Off-Grid Inverter",
-      battery: "Battery (48V)", net_meter: "Net Meter", dc_load: "DC Load",
-      contactor: "Magnetic Contactor", olr: "OLR Overload Relay", relay: "Control Relay (8-Pin)", timer: "Timer Relay",
+      battery: "Battery (48V)", spd_dc: "DC Surge Protector (SPD)", spd_ac: "AC Surge Protector (SPD)", net_meter: "Net Meter", dc_load: "DC Load",
+      contactor: "Magnetic Contactor", coil_km: "Contactor Coil (A1-A2)", aux_no: "Auxiliary NO (13-14)", aux_nc: "Auxiliary NC (21-22)", olr: "OLR Overload Relay", relay: "Control Relay (8-Pin)", timer: "Timer Relay",
       pb_on: "START Button (NO)", pb_off: "STOP Button (NC)", selector: "Selector (AUTO/OFF/MAN)",
       float_tank: "Float Switch Tank", pump_1p: "Water Pump (220V)", motor_3p: "3-Phase Motor (415V)", motor_3p_sd: "Star-Delta Motor (6-Term)",
       lamp: "Indicator Lamp", sw_1way: "1-Way Switch", sw_2way: "2-Way Switch", sw_multi: "Multi-Way Switch (Cross)",
@@ -5122,8 +5262,8 @@
       supply_1p: "Alimentazione 230V (1F)", supply_3p: "Alimentazione 400V (3F)",
       mcb_sp: "Magnetotermico 1P", mcb_dp: "Magnetotermico 2P", mcb_rcd: "Differenziale 30mA", mcb_dc: "Magnetotermico DC", mcb_3p: "Magnetotermico 3P",
       pv_array: "Pannello fotovoltaico", inverter: "Inverter on-grid", hybrid_inv: "Inverter ibrido / off-grid",
-      battery: "Batteria (48V)", net_meter: "Contatore bidirezionale", dc_load: "Carico DC",
-      contactor: "Contattore", olr: "Relè termico", relay: "Relè ausiliario (8 pin)", timer: "Relè temporizzato",
+      battery: "Batteria (48V)", spd_dc: "Scaricatore DC (SPD)", spd_ac: "Scaricatore AC (SPD)", net_meter: "Contatore bidirezionale", dc_load: "Carico DC",
+      contactor: "Contattore", coil_km: "Bobina Contattore (A1-A2)", aux_no: "Contatto Ausiliario NA (13-14)", aux_nc: "Contatto Ausiliario NC (21-22)", olr: "Relè termico", relay: "Relè ausiliario (8 pin)", timer: "Relè temporizzato",
       pb_on: "Pulsante START (NA)", pb_off: "Pulsante STOP (NC)", selector: "Selettore 3 posizioni",
       float_tank: "Galleggiante serbatoio", pump_1p: "Elettropompa (230V)", motor_3p: "Motore trifase (400V)", motor_3p_sd: "Motore stella-triangolo",
       lamp: "Lampada spia", sw_1way: "Interruttore unipolare", sw_2way: "Deviatore", sw_multi: "Invertitore (4 morsetti)",
@@ -5131,19 +5271,42 @@
       led_bulb: "Lampadina LED", tube_light: "Tubo LED", ceiling_fan: "Ventilatore a soffitto", exhaust_fan: "Aspiratore",
       call_bell: "Campanello", socket_5p: "Presa + interruttore", incan_bulb: "Lampadina incandescenza"
     };
-    const CATALOG_ITEMS = [
-      ["supply_1p", "🔌", ""], ["supply_3p", "⚡", ""], ["mcb_sp", "🧰", ""], ["mcb_dp", "🧰", ""],
-      ["mcb_rcd", "⚡", ""], ["pv_array", "☀️", ""], ["mcb_dc", "🧰", ""], ["inverter", "🔆", ""],
-      ["hybrid_inv", "🔋", ""], ["battery", "🔋", ""], ["net_meter", "📟", ""], ["dc_load", "💡", ""],
-      ["mcb_3p", "🧰", ""], ["contactor", "🧲", ""], ["olr", "🛡️", ""], ["relay", "🔷", ""],
-      ["timer", "⏱️", ""], ["pb_on", "🟢", ""], ["pb_off", "🔴", ""], ["selector", "🎛️", ""],
-      ["float_tank", "💧", ""], ["pump_1p", "⚙️", ""], ["motor_3p", "🌀", ""], ["motor_3p_sd", "⭐", ""],
-      ["lamp", "💚", "green"], ["lamp", "❤️", "red"], ["sw_1way", "🔘", ""], ["sw_2way", "🔀", ""],
-      ["sw_multi", "🔄", ""], ["sw_bell", "🔔", ""], ["sw_2g", "🎛️", ""], ["fan_reg", "🎚️", ""],
-      ["led_bulb", "💡", ""], ["tube_light", "📏", ""], ["ceiling_fan", "🌀", ""], ["exhaust_fan", "💨", ""],
-      ["call_bell", "🎵", ""], ["socket_5p", "🔌", ""], ["incan_bulb", "🔥", ""]
+    const COMP_CATS = [
+      ["all",    "All",     "Tutti"],
+      ["power",  "Power",   "Alim."],
+      ["ctrl",   "Control", "Comandi"],
+      ["motor",  "Motors",  "Motori"],
+      ["solar",  "Solar",   "Solare"],
+      ["home",   "Switches","Interr."],
+      ["load",   "Loads",   "Carichi"]
     ];
-    const PRESET_LIST = [
+    let activeCompCat = "all";
+    const CATALOG_ITEMS = [
+      ["supply_1p", "🔌", "", "power"], ["supply_3p", "⚡", "", "power"],
+      ["mcb_sp", "🧰", "", "power"], ["mcb_dp", "🧰", "", "power"],
+      ["mcb_3p", "🧰", "", "power"], ["mcb_rcd", "⚡", "", "power"],
+      ["spd_ac", "🛡️", "", "power"],
+      ["contactor", "🧲", "", "ctrl"], ["olr", "🛡️", "", "ctrl"],
+      ["relay", "🔷", "", "ctrl"], ["timer", "⏱️", "", "ctrl"],
+      ["pb_on", "🟢", "", "ctrl"], ["pb_off", "🔴", "", "ctrl"],
+      ["coil_km", "🟪", "", "ctrl"], ["aux_no", "🟢", "", "ctrl"], ["aux_nc", "🔴", "", "ctrl"],
+      ["selector", "🎛️", "", "ctrl"], ["float_tank", "💧", "", "ctrl"],
+      ["pump_1p", "⚙️", "", "motor"], ["motor_3p", "🌀", "", "motor"],
+      ["motor_3p_sd", "⭐", "", "motor"],
+      ["pv_array", "☀️", "", "solar"], ["mcb_dc", "🧰", "", "solar"],
+      ["spd_dc", "🛡️", "", "solar"], ["inverter", "🔆", "", "solar"],
+      ["hybrid_inv", "🔋", "", "solar"], ["battery", "🔋", "", "solar"],
+      ["net_meter", "📟", "", "solar"], ["dc_load", "💡", "", "solar"],
+      ["sw_1way", "🔘", "", "home"], ["sw_2way", "🔀", "", "home"],
+      ["sw_multi", "🔄", "", "home"], ["sw_bell", "🔔", "", "home"],
+      ["sw_2g", "🎛️", "", "home"], ["fan_reg", "🎚️", "", "home"],
+      ["socket_5p", "🔌", "", "home"],
+      ["lamp", "💚", "green", "load"], ["lamp", "❤️", "red", "load"],
+      ["led_bulb", "💡", "", "load"], ["tube_light", "📏", "", "load"],
+      ["incan_bulb", "🔥", "", "load"], ["ceiling_fan", "🌀", "", "load"],
+      ["exhaust_fan", "💨", "", "load"], ["call_bell", "🎵", "", "load"]
+    ];
+        const PRESET_LIST = [
       ["reverse_forward", "🔄 1. Reverse-Forward Starter (415V 3-Phase)", "🔄 1. Avviatore Marcia-Arresto / Inversione (400V)"],
       ["star_delta", "⭐ 2. Star-Delta Timer Starter (415V)", "⭐ 2. Avviatore Stella-Triangolo con Timer (400V)"],
       ["dol_1p", "🟢 3. DOL Starter (220V 1-Phase)", "🟢 3. Avviatore DOL (230V Monofase)"],
@@ -5181,10 +5344,21 @@
     const UG_HTML_BN = "\n        <div class=\"home-wrap\">\n          <div class=\"home-hero\">\n            <div class=\"home-kicker\">ARITRICO • LEARN • DESIGN • SIMULATE</div>\n            <h1>ইউরোপিয়ান Wiring Standard</h1>\n            <p>প্রথমে তারের রং, পরিচয় ও নিরাপদে সংযোগ শেখো। এরপর খালি ক্যানভাসে নিজে তার টেনে সার্কিট তৈরি করো।</p>\n            <div class=\"home-actions\">\n              <button class=\"home-action-btn\" onclick=\"enterLearningStudio(false)\">← ওয়ার্কস্পেসে ফিরে যান</button>\n              <button class=\"home-action-btn secondary\" onclick=\"enterLearningStudio(true)\">⚡ নতুন সার্কিট প্র্যাকটিস</button>\n              <button class=\"home-action-btn secondary\" onclick=\"enterLearningStudio(false); openLibrarySheet('circuits')\">📂 সার্কিট লাইব্রেরি</button>\n            </div>\n          </div>\n\n          <div class=\"home-section\">\n            <h2>১. Standard Conductor Colour Code</h2>\n            <div class=\"color-grid\" id=\"stdColorGrid\"></div>\n            <p class=\"home-footnote\" id=\"stdNote\">IEC/EN harmonized identification অনুযায়ী AC line conductors-এর অনুমোদিত/পছন্দের রং Brown, Black, Grey; Neutral Blue এবং Protective Conductor Green/Yellow। L1/L2/L3-এ Brown/Black/Grey mapping এখানে শেখার সুবিধার জন্য দেখানো হয়েছে; রঙের ক্রম নিজে phase rotation নির্ধারণ করে না।</p>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>২. তার কীভাবে টানবে?</h2>\n            <ol>\n              <li><b>সার্কিটের ডায়াগ্রাম বুঝে নাও:</b> Supply, protection device, control device ও load আলাদা করে শনাক্ত করো।</li>\n              <li><b>টার্মিনাল চেনো:</b> L1/L2/L3 হলো তিনটি Line; N হলো Neutral; PE হলো Protective Earth। ডিভাইসের L/T, U/V/W বা A1/A2 টার্মিনাল দেখে কাজের ধরন বুঝবে।</li>\n              <li><b>তার জোড়া লাগাও:</b> Studio-তে Edit → তার জোড়া নির্বাচন করে প্রথম টার্মিনালে এবং পরে গন্তব্য টার্মিনালে ট্যাপ করো। মাঝখানে বাঁক দিতে ক্যানভাসে ট্যাপ করো।</li>\n              <li><b>রং অটো হবে:</b> পরিচিত L1/L2/L3, N ও PE টার্মিনাল থেকে তার শুরু বা শেষ করলে সংশ্লিষ্ট স্ট্যান্ডার্ড রং নিজে বসবে। কন্ট্রোল সার্কিটের অচিহ্নিত টার্মিনালে ম্যানুয়াল রং বেছে নেওয়া যাবে।</li>\n              <li><b>শেষে যাচাই:</b> সংযোগ, continuity, protection এবং live simulation পরীক্ষা করো। শুধু তারের রং দেখে কখনো সংযোগ নিশ্চিত করবে না।</li>\n            </ol>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>৩. সাধারণ Wiring Rules</h2>\n            <ul>\n              <li>PE তার protective earth terminal/earth bar-এ যাবে; switch, fuse বা MCB দিয়ে PE বিচ্ছিন্ন করা যাবে না।</li>\n              <li>Neutral ও PE-কে ইচ্ছেমতো একসঙ্গে যুক্ত করবে না; নির্দিষ্ট earthing system ও design অনুযায়ী সংযোগ হবে।</li>\n              <li>একই সার্কিটে conductor identification পুরো পথে স্পষ্ট ও সামঞ্জস্যপূর্ণ রাখবে; terminal-এ L1/L2/L3/N/PE marking দেবে।</li>\n              <li>তারের cross-section, protective device rating, voltage drop ও installation method হিসাব করে নির্বাচন করতে হয়—শুধু রং দেখে নয়।</li>\n              <li>কোনো বাস্তব কাজের আগে supply isolate, lockout/tagout এবং approved tester দিয়ে dead পরীক্ষা করতে হবে।</li>\n            </ul>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>৪. কন্টাক্টর, টাইমার, রিলে ও সুইচের NO / NC / COM গাইড</h2>\n            <p style=\"margin:0\">নতুনদের জন্য সহজ পরিচয়—কোন টার্মিনালে তার লাগালে কী হবে তা নিচে এক নজরে দেখে নাও:</p>\n\n            <div class=\"pin-legend\">\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-no\">NO</span><b>Normally Open:</b> স্বাভাবিক/বন্ধ অবস্থায় <b>খোলা</b> (কারেন্ট যায় না)। চালু হলে বা চাপলে <b>জোড়া লাগে</b>।</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-nc\">NC</span><b>Normally Closed:</b> স্বাভাবিক/বন্ধ অবস্থায় <b>জোড়া থাকে</b> (কারেন্ট যায়)। চালু হলে বা চাপলে <b>খুলে যায়</b>।</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-com\">COM</span><b>Common:</b> কমন ইনপুট পিন—এখানে ফেজ/লাইন ঢোকাতে হয়। ভেতরের সুইচটি NC বা NO-র সাথে বদল হয়।</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-coil\">COIL</span><b>A1 – A2:</b> কয়েল পাওয়ার ইনপুট (<b>A1</b> = ফেজ/+, <b>A2</b> = নিউট্রাল/−)। এতে পাওয়ার না দিলে NO/NC বদলায় না।</div>\n            </div>\n\n            <div class=\"pin-grid\">\n              <div class=\"pin-card\">\n                <h3>⏱️ টাইমার রিলে (8-Pin / IEC)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">COIL</span><span><code>A1</code> (৮-পিন <b>2</b>) ও <code>A2</code> (৮-পিন <b>7</b>) — কয়েল পাওয়ার (220V/415V)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span>সেট ১: <code>15</code> (পিন <b>1</b>) · সেট ২: <code>25</code> (পিন <b>8</b>) — ইনপুট এখানে দিন।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span>সেট ১: <code>16</code> (পিন <b>4</b>) · সেট ২: <code>26</code> (পিন <b>5</b>) — শুরুতে কমন-এর সাথে জোড়া।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span>সেট ১: <code>18</code> (পিন <b>3</b>) · সেট ২: <code>28</code> (পিন <b>6</b>) — সময় শেষে কমন-এর সাথে জোড়া।</span></div>\n                <p class=\"pin-tip\"><b>মোড:</b> <b>TON</b> = সময় শেষে NC→NO · <b>TOF</b> = পাওয়ার কাটলে সময় গুনে NC-তে ফেরে · <b>SD</b> = শুরুতে <code>15–16</code> (স্টার), ০.১৫s গ্যাপ শেষে <code>25–28</code> (ডেল্টা) ও <code>15–18</code> চালু। <i>(বাস্তব ৮-পিন সকেটের মডেলভেদে পিন নম্বর আলাদা হতে পারে, গায়ের ডায়াগ্রাম মিলিয়ে নিন।)</i></p>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🧲 ম্যাগনেটিক কন্টাক্টর (Contactor)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">COIL</span><span><code>A1</code> ও <code>A2</code> — কয়েল পাওয়ার (এডিটে 220V/415V বদলানো যায়)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span>মেইন পাওয়ার: <code>L1–T1</code>, <code>L2–T2</code>, <code>L3–T3</code> (কয়েল চালু হলে জোড়া লাগে)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span>অক্সিলারি: <code>13–14</code> ও <code>43–44</code> (হোল্ডিং/ল্যাচিং ও চালু বাতির জন্য)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span>অক্সিলারি: <code>21–22</code> ও <code>31–32</code> (ইন্টারলক ও বন্ধ বাতির জন্য)।</span></div>\n                <p class=\"pin-tip\"><b>মনে রাখার সূত্র:</b> নম্বরের শেষে <b>3–4</b> থাকলে <b>NO</b>, আর শেষে <b>1–2</b> থাকলে <b>NC</b>।</p>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🔷 কন্ট্রোল রিলে (8-Pin Relay)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">COIL</span><span><code>A1</code> ও <code>A2</code> — কয়েল পাওয়ার ইনপুট।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span>সেট ১: <code>11</code> · সেট ২: <code>21</code> — কমন ইনপুট।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span>সেট ১: <code>12</code> · সেট ২: <code>22</code> — বন্ধ অবস্থায় <code>11/21</code>-এর সাথে জোড়া।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span>সেট ১: <code>14</code> · সেট ২: <code>24</code> — কয়েল চালু হলে <code>11/21</code>-এর সাথে জোড়া।</span></div>\n                <p class=\"pin-tip\"><b>মনে রাখার সূত্র:</b> শেষে <b>1</b> = COM, <b>2</b> = NC, <b>4</b> = NO। (বাস্তবে গোলাকার বা চারকোনা ৮-পিন বেসের গায়ের ডায়াগ্রাম মিলিয়ে নিন।)</p>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🛡️ OLR ওভারলোড রিলে</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">MAIN</span><span><code>L1–T1</code>, <code>L2–T2</code>, <code>L3–T3</code> — মেইন লাইন পাস-থ্রু (সবসময় জোড়া)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><code>95–96</code> — কন্ট্রোল লাইনের সিরিজে বসে; ওভারলোডে ট্রিপ হলে খুলে গিয়ে মোটর বন্ধ করে।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span><code>97–98</code> — ট্রিপ হলে জোড়া লাগে; ফল্ট/ট্রিপ ইন্ডিকেটর বাতির জন্য।</span></div>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🟢🔴 পুশ বাটন (START / STOP)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span>সবুজ <b>START</b>: <code>3–4</code> — চাপ দিলে জোড়া লাগে, ছেড়ে দিলে খুলে যায়।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span>লাল <b>STOP</b>: <code>1–2</code> — স্বাভাবিকভাবে জোড়া, চাপ দিলে খুলে গিয়ে সার্কিট বন্ধ করে।</span></div>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>💧 ফ্লট সুইচ ট্যাংক (Float Switch)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span>কমন (সাধারণত কালো) — ফেজ ইনপুট এখানে দিন।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><b>Fill</b> (ট্যাংক খালি/নিচে থাকলে জোড়া) — ওভারহেড ট্যাংক ভর্তি করতে এই পিন লাগে।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NO</span><span><b>Drain</b> (ট্যাংক ৮০%+ পূর্ণ হলে জোড়া) — পূর্ণ বাতি বা নিচের ট্যাংকের ড্রাই-রান প্রটেকশনে লাগে।</span></div>\n                <p class=\"pin-tip\"><i>ব্র্যান্ডভেদে ফ্লট তারের রং উল্টো হতে পারে—বাস্তবে মাল্টিমিটারে টেস্ট করে নেবেন।</i></p>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🎛️ সিলেক্টর সুইচ (AUTO / OFF / MAN)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span>ফেজ/লাইন ইনপুট।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">AUTO</span><span><b>AUTO</b> অবস্থায় <code>COM</code>-এর সাথে জোড়া (ফ্লট/টাইমার হয়ে কয়েলে)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">OFF</span><span>কোনোটার সাথেই জোড়া থাকে না (সব বন্ধ)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">MAN</span><span><b>MAN</b> অবস্থায় <code>COM</code>-এর সাথে জোড়া (সরাসরি কয়েলে)।</span></div>\n              </div>\n\n              <div class=\"pin-card\">\n                <h3>🧰 ব্রেকারসমূহ (MCB / RCD / DC MCB)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">AC</span><span><b>SP:</b> <code>IN–OUT</code> · <b>DP/RCD:</b> <code>L</code>, <code>N</code> · <b>3P:</b> <code>L1–T1</code>, <code>L2–T2</code>, <code>L3–T3</code></span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">DC</span><span><b>DC MCB:</b> <code>+</code> ও <code>−</code> ইনপুট-আউটপুট (পোলারিটি ঠিক রেখে লাগান)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">ON</span><span>চালু থাকলে জোড়া; বন্ধ বা ট্রিপ হলে বিচ্ছিন্ন।</span></div>\n              </div>\n            </div>\n\n            <div class=\"pin-shortcut-wrap\">\n              <table class=\"pin-shortcut\">\n                <thead>\n                  <tr>\n                    <th>ডিভাইস</th>\n                    <th>COM</th>\n                    <th>NC (শুরুতে জোড়া)</th>\n                    <th>NO (পরে জোড়া)</th>\n                    <th>মনে রাখার টিপস</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  <tr><td>টাইমার রিলে</td><td><code>15</code>, <code>25</code></td><td><code>16</code>, <code>26</code></td><td><code>18</code>, <code>28</code></td><td>শেষে 5=COM, 6=NC, 8=NO</td></tr>\n                  <tr><td>৮-পিন রিলে</td><td><code>11</code>, <code>21</code></td><td><code>12</code>, <code>22</code></td><td><code>14</code>, <code>24</code></td><td>শেষে 1=COM, 2=NC, 4=NO</td></tr>\n                  <tr><td>কন্টাক্টর (অক্সি.)</td><td>—</td><td><code>21–22</code>, <code>31–32</code></td><td><code>13–14</code>, <code>43–44</code></td><td>শেষে 1–2=NC, 3–4=NO</td></tr>\n                  <tr><td>OLR রিলে</td><td>—</td><td><code>95–96</code></td><td><code>97–98</code></td><td>ট্রিপে 95–96 খোলে</td></tr>\n                  <tr><td>পুশ বাটন</td><td>—</td><td><code>1–2</code> (STOP)</td><td><code>3–4</code> (START)</td><td>1–2=লাল, 3–4=সবুজ</td></tr>\n                </tbody>\n              </table>\n            </div>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>৫. বাসাবাড়ির সুইচ, ফ্যান, বেল ও সকেটের সহজ গাইড</h2>\n            <div class=\"pin-grid\">\n              <div class=\"pin-card\">\n                <h3>🔘 পিয়ানো সুইচ (1-Way / 2-Way / Multi-Way)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">1-WAY</span><span><code>COM</code> (ফেজ ইন) → <code>L1</code> (লাইট/ফ্যানে আউট)। চাপ দিলে চালু/বন্ধ।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">2-WAY</span><span><code>COM</code> ↔ <code>L1</code> অথবা <code>L2</code>। সিঁড়ি বা রুমের ২ জায়গা থেকে ১টি লাইট নিয়ন্ত্রণে।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">MULTI</span><span>৪-টার্মিনাল ক্রস সুইচ: <code>L1–L3 / L2–L4</code> (সোজা) অথবা <code>L1–L4 / L2–L3</code> (ক্রস)। ৩+ জায়গা থেকে নিয়ন্ত্রণে দুটি 2-Way সুইচের মাঝে বসে।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">BELL</span><span>পুশ পিয়ানো সুইচ: <code>COM–NO</code> — চেপে ধরলে জোড়া, ছেড়ে দিলে খুলে যায়।</span></div>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🎚️ ফ্যান রেগুলেটর, বেল ও ৩-পিন সকেট</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">REG</span><span><code>IN</code> (সুইচ আউট থেকে ফেজ) → <code>OUT</code> (সিলিং ফ্যানের <code>L</code>)। <code>0</code>=বন্ধ, <code>1–5</code>=গতি।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">FAN</span><span>সিলিং ফ্যান/এগজস্ট ফ্যান: <code>L</code>, <code>N</code>, <code>E</code> (বডি আর্থিং জরুরি)।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">BELL</span><span>কলিং বেল: <code>L</code> (বেল পুশের <code>NO</code> থেকে), <code>N</code> (নিউট্রাল)। এডিটে <b>ডিং-ডং</b> বা <b>গং</b> বেছে নিন।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">SOCK</span><span>৩-পিন সকেট + সুইচ: <code>L</code>, <code>N</code>, <code>E</code>। লাইভে সুইচ অন করে <b>প্লাগে ট্যাপ</b> করলে লোড যুক্ত হয় এবং আর্থ সংযোগ আছে কি না দেখায়।</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">BULB</span><span>ইনক্যান্ডেসেন্ট বাল্ব: <code>1–2</code> (নন-পোলারাইজড ফিলামেন্ট, 25W–200W)। একাধিক বাল্ব বা কলিং বেলের সাথে <b>সিরিজে</b> দিলে ভোল্টেজ ভাগ (<code>R=V²/W</code>) ও উজ্জ্বলতা কমে-বাড়ে।</span></div>\n              </div>\n            </div>\n          </div>\n\n          <div class=\"home-section home-warning\">\n            <strong>⚠️ নিরাপত্তা নোট</strong>\n            <p>এটি শেখার ও সিমুলেশনের পরিবেশ, বাস্তব installation approval নয়। বাস্তবে ইতালির CEI প্রযোজ্য নিয়ম, স্থানীয় আইন, প্রকল্পের drawings এবং competent electrician-এর নির্দেশনা অনুসরণ করতে হবে। পুরোনো installation-এ রঙ ভিন্ন হতে পারে—পরীক্ষা ছাড়া conductor শনাক্ত করবে না।</p>\n          </div>\n\n          <div class=\"home-section\">\n            <p class=\"home-footnote\">Reference basis: IEC 60445 / EN IEC 60445 conductor identification. তিন-ফেজ AC line colour set: Brown, Black, Grey; Neutral: Blue; Protective conductor: Green/Yellow.</p>\n          </div>\n        </div>\n      ";
     const UG_HTML_IT = "\n        <div class=\"home-wrap\">\n          <div class=\"home-hero\">\n            <div class=\"home-kicker\">ARITRICO • GUIDA UTENTE</div>\n            <h1>Guida al cablaggio standard</h1>\n            <p>Impara i colori dei conduttori, i morsetti e le regole di sicurezza. Poi torna nell’area di lavoro per disegnare e simulare i tuoi circuiti.</p>\n            <div class=\"home-actions\">\n              <button class=\"home-action-btn\" onclick=\"enterLearningStudio(false)\">← Torna all’area di lavoro</button>\n              <button class=\"home-action-btn secondary\" onclick=\"enterLearningStudio(true)\">⚡ Nuovo circuito</button>\n              <button class=\"home-action-btn secondary\" onclick=\"enterLearningStudio(false); openLibrarySheet('circuits')\">📂 Libreria circuiti</button>\n            </div>\n          </div>\n\n          <div class=\"home-section\">\n            <h2>1. Codice colore conduttori</h2>\n            <div class=\"color-grid\" id=\"stdColorGrid\"></div>\n            <p class=\"home-footnote\" id=\"stdNote\"></p>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>2. Come collegare i cavi</h2>\n            <ol>\n              <li><b>Leggi lo schema:</b> riconosci alimentazione, protezioni, comandi e carichi.</li>\n              <li><b>Controlla i morsetti:</b> L1/L2/L3 sono le fasi, N è il neutro, PE è la terra di protezione. Verifica i simboli A1/A2, L/T e U/V/W.</li>\n              <li><b>Collega i fili:</b> in modalità Modifica scegli “Collega”, tocca il primo morsetto e poi quello di destinazione. I cavi evitano automaticamente i componenti a 90°.</li>\n              <li><b>Colori automatici:</b> partendo da morsetti L1/L2/L3, N o PE il colore standard si applica automaticamente; sui circuiti ausiliari puoi scegliere manualmente il colore.</li>\n              <li><b>Verifica finale:</b> esegui il controllo circuito e testa la simulazione in modalità Live.</li>\n            </ol>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>3. Regole generali di cablaggio</h2>\n            <ul>\n              <li>Il conduttore PE va collegato alla barra di terra: non interromperlo mai con interruttori o fusibili.</li>\n              <li>Non collegare arbitrariamente Neutro e PE insieme: rispetta il sistema di terra previsto dal progetto.</li>\n              <li>Mantieni marcature coerenti (L1/L2/L3/N/PE) su tutto il percorso del conduttore.</li>\n              <li>La sezione dei cavi e la taglia degli interruttori vanno dimensionate in base a corrente, caduta di tensione e posa — non solo dal colore.</li>\n              <li>Prima di qualsiasi lavoro reale: sezionare l’alimentazione, applicare lockout/tagout e verificare l’assenza di tensione con strumento idoneo.</li>\n            </ul>\n          </div>\n\n          <div class=\"home-section home-info-card\">\n            <h2>4. Guida NO / NC / COM per contattori, temporizzatori e relè</h2>\n            <div class=\"pin-legend\">\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-no\">NA</span><b>Normalmente Aperto (NO):</b> aperto a riposo, si chiude quando attivato.</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-nc\">NC</span><b>Normalmente Chiuso:</b> chiuso a riposo, si apre quando attivato.</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-com\">COM</span><b>Comune:</b> ingresso comune che commuta verso NC o NA.</div>\n              <div class=\"pin-legend-item\"><span class=\"pin-badge pin-coil\">BOB</span><b>A1 – A2:</b> alimentazione della bobina (230V o 400V).</div>\n            </div>\n            <div class=\"pin-grid\">\n              <div class=\"pin-card\">\n                <h3>⏱️ Relè temporizzato (8 pin / IEC)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">BOB</span><span><code>A1</code> (pin 2) e <code>A2</code> (pin 7) — bobina.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span><code>15</code> (pin 1) · <code>25</code> (pin 8) — ingressi comuni.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><code>16</code> (pin 4) · <code>26</code> (pin 5) — chiusi a riposo.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span><code>18</code> (pin 3) · <code>28</code> (pin 6) — chiusi allo scadere.</span></div>\n                <p class=\"pin-tip\"><b>Modi:</b> <b>TON</b> ritardo eccitazione · <b>TOF</b> ritardo diseccitazione · <b>SD</b> stella-triangolo con pausa di 0,15 s.</p>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🧲 Contattore</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">BOB</span><span><code>A1–A2</code> — bobina (230V / 400V selezionabile in Modifica).</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span>Potenza: <code>L1–T1</code>, <code>L2–T2</code>, <code>L3–T3</code>.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span>Ausiliari: <code>13–14</code>, <code>43–44</code> (autoritenuta / marcia).</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span>Ausiliari: <code>21–22</code>, <code>31–32</code> (interblocco / fermo).</span></div>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🔷 Relè ausiliario (8 pin)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-coil\">BOB</span><span><code>A1–A2</code> — bobina.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">COM</span><span><code>11</code>, <code>21</code> — comuni.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><code>12</code>, <code>22</code> — chiusi a riposo.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span><code>14</code>, <code>24</code> — chiusi quando eccitato.</span></div>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🛡️ Relè termico (OLR)</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">POT</span><span><code>L1–T1</code>, <code>L2–T2</code>, <code>L3–T3</code> — passaggio linea motore.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><code>95–96</code> — in serie al comando, apre in sovraccarico.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span><code>97–98</code> — chiude in intervento per spia allarme.</span></div>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🟢🔴 Pulsanti &amp; Selettore</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-no\">NA</span><span><b>START</b>: <code>3–4</code> — chiude premendo.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-nc\">NC</span><span><b>STOP</b>: <code>1–2</code> — apre premendo.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-com\">SEL</span><span><code>COM</code> ↔ <code>AUTO</code> / <code>OFF</code> / <code>MAN</code>.</span></div>\n              </div>\n              <div class=\"pin-card\">\n                <h3>🧰 Magnetotermici / Differenziale</h3>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">AC</span><span><b>1P:</b> <code>IN–OUT</code> · <b>2P/Diff:</b> <code>L, N</code> · <b>3P:</b> <code>L1–T1, L2–T2, L3–T3</code>.</span></div>\n                <div class=\"pin-row\"><span class=\"pin-badge pin-pwr\">DC</span><span><b>DC:</b> <code>+</code> e <code>−</code> rispettando la polarità.</span></div>\n              </div>\n            </div>\n          </div>\n\n          <div class=\"home-section home-warning\">\n            <strong>⚠️ Avviso di sicurezza</strong>\n            <p>Questo è un simulatore didattico e non sostituisce progetti o verifiche reali. Negli impianti reali segui sempre le norme CEI applicabili, le leggi vigenti e le indicazioni di un installatore qualificato.</p>\n          </div>\n        </div>";
 
+    function setCompCat(cat) {
+      activeCompCat = cat;
+      renderCatalogAndLibrary();
+    }
     function renderCatalogAndLibrary() {
+      const ct = document.getElementById("compCatTabs");
+      if (ct) {
+        ct.innerHTML = COMP_CATS.map(([id, en, it]) =>
+          `<button class="cat-tab${activeCompCat === id ? " active" : ""}" onclick="setCompCat('${id}')">${L(en, it)}</button>`
+        ).join("");
+      }
       const cg = document.getElementById("compCatalogGrid");
       if (cg) {
-        cg.innerHTML = CATALOG_ITEMS.map(([tp, em, lc]) => {
+        const list = activeCompCat === "all" ? CATALOG_ITEMS : CATALOG_ITEMS.filter(x => x[3] === activeCompCat);
+        cg.innerHTML = list.map(([tp, em, lc]) => {
           const extra = tp === "lamp" ? (lc === "green" ? L(" (Green)", " (Verde)") : L(" (Red)", " (Rossa)")) : "";
           const call = lc ? `addComponent('${tp}','${lc}')` : `addComponent('${tp}')`;
           return `<button class="grid-btn" onclick="${call}; closeSheet('compSheet')">${em} ${COMP_DEFS[tp].name}${extra}</button>`;
@@ -5259,7 +5433,7 @@
       setT("drawGuideText", it ? "Tocca il foglio per piegare • Tocca morsetto per collegare" : "Tap canvas to bend • Tap terminal to connect");
       setT("compSheetTitle", it ? "Aggiungi componente" : "Add Component");
       setT("drawerSub", it ? "Impara • Progetta • Simula" : "Learn • Design • Simulate");
-      setT("drawerStdBadge", it ? "v12.0.1 • IT · 230/400V" : "v12.0.1 • BD · 220/415V");
+      setT("drawerStdBadge", it ? "v12.1 • IT · 230/400V" : "v12.1 • BD · 220/415V");
       setT("mnNew", it ? "Nuovo circuito" : "New Circuit");
       setT("mnLibrary", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("mnCheck", it ? "Controllo circuito" : "Circuit Check");
@@ -5270,7 +5444,7 @@
       setT("mnStdMeta", it ? "IT → BD" : "BD → IT");
       setT("mnSoundLabel", it ? "Audio" : "Sound");
       setT("mnAbout", it ? "Informazioni" : "About");
-      setT("mnAboutVer", "v12.0.1");
+      setT("mnAboutVer", "v12.1");
       setT("mnGuide", it ? "Guida utente" : "User Guide");
       setT("libSheetTitle", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("tabCircuits", it ? "Circuiti pronti" : "Ready Circuits");
@@ -5824,7 +5998,7 @@
       } else {
         state.components.forEach(c => {
           if (!c.state) return;
-          c.state.energized = false; c.state.pressed = false;
+          c.state.energized = false; c.state._directOn = false; c.state.pressed = false;
           c.state.coilOn = false; c.state.outOn = false; c.state.elapsed = 0;
           c.state.starClosed = false; c.state.deltaClosed = false;
           if (c.type !== "mcb_sp" && c.type !== "mcb_dp" && c.type !== "mcb_3p" && c.type !== "mcb_rcd" && c.type !== "mcb_dc" && c.type !== "sw_1way" && c.type !== "socket_5p") c.state.on = false;
@@ -5866,8 +6040,9 @@
       const id = uid(type + "_");
       const def = COMP_DEFS[type];
       const defWatts = { led_bulb: 12, tube_light: 18, ceiling_fan: 75, exhaust_fan: 35, socket_5p: 500, incan_bulb: 100 }[type];
+      const defTag = (type === "coil_km" || type === "aux_no" || type === "aux_nc") ? "KM1" : undefined;
       state.components.push({
-        id, type,
+        id, type, ...(defTag ? { tag: defTag } : {}),
         x: snap(state.viewBox.x + state.viewBox.w / 2 - def.w / 2),
         y: snap(state.viewBox.y + state.viewBox.h / 2 - def.h / 2),
         color: type === "led_bulb" || type === "tube_light" ? "white" : lampColor,

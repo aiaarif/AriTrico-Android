@@ -31,7 +31,7 @@ import java.util.zip.GZIPInputStream;
 public final class OtaUpdater {
     public static final String SITE_HOST = "arifelettrico.netlify.app";
     public static final String SITE_BASE = "https://" + SITE_HOST;
-    public static final String BUNDLED_CACHE_NAME = "aritrico-v12.0.1";
+    public static final String BUNDLED_CACHE_NAME = "aritrico-v12.1";
 
     private static final String TAG = "AriTricoOTA";
     private static final String PREFS = "aritrico_ota_prefs";

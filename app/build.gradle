@@ -10,8 +10,8 @@ android {
         applicationId "com.aritrico.app"
         minSdk 24
         targetSdk 35
-        versionCode 12004
-        versionName "12.0.1"
+        versionCode 12101
+        versionName "12.1"
     }
 
     buildFeatures {
