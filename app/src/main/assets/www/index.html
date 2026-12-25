@@ -6,7 +6,7 @@
   <title>Arif Elettrico</title>
   <meta name="application-name" content="AriTrico" />
   <meta name="apple-mobile-web-app-title" content="AriTrico" />
-  <meta name="app-version" content="12.1" />
+  <meta name="app-version" content="12.2" />
   <meta name="description" content="AriTrico — Learn • Design • Simulate. Electrical learning, circuit design and simulation." />
   <style>
     :root {
@@ -1598,6 +1598,31 @@
           <linearGradient id="gDinCase" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#cbd5e1"/>
           </linearGradient>
+        <linearGradient id="gDinReal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f1f5f9"/>
+          <stop offset="18%" stop-color="#e5e7eb"/>
+          <stop offset="50%" stop-color="#f8fafc"/>
+          <stop offset="82%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="gDinFront" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#e2e8f0"/>
+          <stop offset="6%" stop-color="#f8fafc"/>
+          <stop offset="94%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="gDinLever" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#475569"/>
+          <stop offset="30%" stop-color="#334155"/>
+          <stop offset="70%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <radialGradient id="gScrewMetal" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#f1f5f9"/>
+          <stop offset="55%" stop-color="#94a3b8"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </radialGradient>
+
           <linearGradient id="gDinSlate" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#64748b"/><stop offset="48%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
           </linearGradient>
@@ -1659,7 +1684,7 @@
             <div class="drawer-sub" id="drawerSub">Learn • Design • Simulate</div>
           </div>
         </div>
-        <div class="drawer-badge" id="drawerStdBadge">v12.1 • BD · 220/415V</div>
+        <div class="drawer-badge" id="drawerStdBadge">v12.2 • BD · 220/415V</div>
       </div>
 
       <div class="drawer-nav">
@@ -1712,7 +1737,7 @@
         <button class="drawer-item about-bottom" onclick="openAboutPage()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span id="mnAbout">About</span>
-          <span class="drawer-meta" id="mnAboutVer">v12.1</span>
+          <span class="drawer-meta" id="mnAboutVer">v12.2</span>
         </button>
         <button class="drawer-item guide-bottom" onclick="goHome()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -3660,30 +3685,57 @@
       else if (c.type === "mcb_sp" || c.type === "mcb_dp" || c.type === "mcb_3p" || c.type === "mcb_rcd" || c.type === "mcb_dc") {
         const w = COMP_DEFS[c.type].w;
         const np = c.type === "mcb_3p" ? 3 : c.type === "mcb_sp" ? 1 : 2;
-        const bx = c.type === "mcb_sp" ? 9 : 5, bw = w - bx * 2;
+        const bx = c.type === "mcb_sp" ? 8 : 5, bw = w - bx * 2;
         const pw = bw / np;
-        const nm = lab({ mcb_sp: "SP MCB", mcb_dp: "DP MCB", mcb_3p: "3P MCB", mcb_rcd: "RCD 30mA", mcb_dc: "DC MCB" }[c.type]);
-        const ampTag = { mcb_sp: "C16", mcb_dp: "C20", mcb_3p: "C32", mcb_rcd: "30mA", mcb_dc: "DC16" }[c.type];
-        el("rect", { x: bx, y: 2, width: bw, height: 106, rx: 7, fill: "url(#gDinCase)", stroke: INK, "stroke-width": 2.4, filter: "url(#sh)" }, g);
-        el("rect", { x: bx + 2.5, y: 29, width: bw - 5, height: 52, rx: 3.5, fill: "#e2e8f0", stroke: "#475569", "stroke-width": 1.2 }, g);
+        const isRcd = c.type === "mcb_rcd";
+        const isDc = c.type === "mcb_dc";
+        const ampTag = { mcb_sp: "16A", mcb_dp: "20A", mcb_3p: "32A", mcb_rcd: "30mA", mcb_dc: "DC16" }[c.type];
+        const titleTxt = isRcd ? "RCD" : (isDc ? "DC MCB" : "MCB");
+        const subTxt = isRcd ? "Residual Current Device" : (isDc ? "DC Miniature Breaker" : "Miniature Circuit Breaker");
+        const stdTxt = isRcd ? "IEC/EN 61008-1" : (isDc ? "IEC/EN 60947-2" : "IEC/EN 60898-1");
+
+        // Outer stepped DIN-rail plastic body
+        el("rect", { x: bx, y: 2, width: bw, height: 106, rx: 4.5, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.6, filter: "url(#sh)" }, g);
+        // Side bevel shadows
+        el("rect", { x: bx + 0.8, y: 24, width: bw - 1.6, height: 62, rx: 2, fill: "url(#gDinFront)", stroke: "#94a3b8", "stroke-width": 0.9 }, g);
+        // Pole divider grooves
         for (let i = 1; i < np; i++) {
-          el("line", { x1: bx + i * pw, y1: 3, x2: bx + i * pw, y2: 107, stroke: "#64748b", "stroke-width": 1.2 }, g);
+          el("line", { x1: bx + i * pw, y1: 3, x2: bx + i * pw, y2: 24, stroke: "#94a3b8", "stroke-width": 1.0 }, g);
+          el("line", { x1: bx + i * pw, y1: 86, x2: bx + i * pw, y2: 107, stroke: "#94a3b8", "stroke-width": 1.0 }, g);
         }
+
+        // Deep recessed terminal wells with metallic Phillips (+) screws
         const tx = c.type === "mcb_sp" ? [40] : c.type === "mcb_3p" ? [30, 70, 110] : [30, 80];
-        const kw = c.type === "mcb_3p" ? 32 : 36;
         tx.forEach(x => {
-          el("rect", { x: x - kw / 2, y: 4, width: kw, height: 24, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.2 }, g);
-          el("rect", { x: x - kw / 2 + 2.5, y: 6, width: kw - 5, height: 19, rx: 3, fill: "#94a3b8" }, g);
-          el("rect", { x: x - kw / 2, y: 82, width: kw, height: 24, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.2 }, g);
-          el("rect", { x: x - kw / 2 + 2.5, y: 84, width: kw - 5, height: 19, rx: 3, fill: "#94a3b8" }, g);
+          [13, 97].forEach(sy => {
+            el("circle", { cx: x, cy: sy, r: 8.6, fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.9 }, g);
+            el("circle", { cx: x, cy: sy, r: 6.4, fill: "url(#gScrewMetal)", stroke: "#334155", "stroke-width": 0.7 }, g);
+            el("line", { x1: x - 3.6, y1: sy, x2: x + 3.6, y2: sy, stroke: "#1e293b", "stroke-width": 1.5, "stroke-linecap": "round" }, g);
+            el("line", { x1: x, y1: sy - 3.6, x2: x, y2: sy + 3.6, stroke: "#1e293b", "stroke-width": 1.5, "stroke-linecap": "round" }, g);
+          });
         });
-        const stripCol = st._trip ? "#dc2626" : c.type === "mcb_dc" ? "#0369a1" : c.type === "mcb_rcd" ? "#1d4ed8" : "#dc2626";
-        el("rect", { x: bx + 6, y: 31, width: bw - 12, height: 9.5, rx: 2, fill: stripCol, stroke: INK, "stroke-width": 0.7 }, g);
-        el("text", { x: c.type === "mcb_rcd" ? w / 2 - 7 : w / 2, y: 38.2, "text-anchor": "middle", fill: "#ffffff", "font-size": 6.8, "font-weight": 900 }, g).textContent = st._trip ? "TRIP" : `${ampTag} · ${nm}`;
-        if (c.type === "mcb_rcd") {
-          el("circle", { cx: w - 18, cy: 36, r: 5.5, fill: "#facc15", stroke: INK, "stroke-width": 1.2 }, g);
-          el("text", { x: w - 18, y: 38.6, "text-anchor": "middle", fill: INK, "font-size": 6.2, "font-weight": 900 }, g).textContent = "T";
+
+        // Front printed face label (inspired by real IEC RCD / MCB)
+        el("text", { x: bx + 6, y: 34, fill: "#0f172a", "font-size": 8.6, "font-weight": 900, "font-family": "sans-serif" }, g).textContent = st._trip ? "TRIP" : titleTxt;
+        el("text", { x: bx + 6, y: 40, fill: "#475569", "font-size": 4.2, "font-weight": 700 }, g).textContent = subTxt;
+        // Rating badge box (e.g. 30mA / 16A)
+        el("rect", { x: bx + 6, y: 43, width: 26, height: 9, rx: 1.5, fill: st._trip ? "#dc2626" : (isDc ? "#0369a1" : "#1e293b") }, g);
+        el("text", { x: bx + 19, y: 49.5, "text-anchor": "middle", fill: "#ffffff", "font-size": 5.8, "font-weight": 900 }, g).textContent = ampTag;
+        el("text", { x: bx + 6, y: 58, fill: "#334155", "font-size": 4.8, "font-weight": 800 }, g).textContent = isRcd ? "63A  230V~ 50Hz" : (isDc ? "500V DC" : "230/400V~");
+        el("text", { x: bx + 6, y: 82.5, fill: "#64748b", "font-size": 4.1, "font-weight": 700 }, g).textContent = stdTxt;
+
+        // RCD miniature schematic + recessed T TEST button
+        if (isRcd) {
+          el("rect", { x: bx + 6, y: 61, width: 24, height: 15, rx: 1, fill: "none", stroke: "#64748b", "stroke-width": 0.6 }, g);
+          el("line", { x1: bx + 12, y1: 61, x2: bx + 12, y2: 76, stroke: "#475569", "stroke-width": 0.7 }, g);
+          el("line", { x1: bx + 20, y1: 61, x2: bx + 20, y2: 76, stroke: "#475569", "stroke-width": 0.7 }, g);
+          el("circle", { cx: bx + 16, cy: 69, r: 4.5, fill: "none", stroke: "#475569", "stroke-width": 0.7 }, g);
+          el("rect", { x: bx + bw - 30, y: 59, width: 17, height: 16, rx: 2, fill: "#64748b", stroke: "#334155", "stroke-width": 1.0 }, g);
+          el("text", { x: bx + bw - 21.5, y: 70, "text-anchor": "middle", fill: "#1e293b", "font-size": 8.5, "font-weight": 900 }, g).textContent = "T";
+          el("text", { x: bx + bw - 21.5, y: 80.5, "text-anchor": "middle", fill: "#334155", "font-size": 4.4, "font-weight": 800 }, g).textContent = "TEST";
         }
+
+        // Interactive 3D toggle lever
         const lv = el("g", { style: live ? "cursor:pointer" : "" }, g);
         lv.addEventListener("pointerdown", e => {
           if (state.appMode !== "live") return;
@@ -3693,15 +3745,24 @@
           solveCircuit(0);
           render();
         });
-        el("rect", { x: bx + 11, y: 43, width: bw - 22, height: 27, rx: 4, fill: "#0f172a", stroke: "#334155", "stroke-width": 1.4 }, lv);
-        const ly = st.on ? 45 : 55;
-        el("rect", { x: bx + 15, y: ly, width: bw - 30, height: 13.5, rx: 3, fill: "url(#gKnob)", stroke: "#020617", "stroke-width": 1.2 }, lv);
-        el("line", { x1: bx + 18, y1: ly + 2.3, x2: bx + bw - 18, y2: ly + 2.3, stroke: "#cbd5e1", "stroke-width": 1.2, "stroke-linecap": "round" }, lv);
-        for (let k = 0; k < 3; k++) {
-          el("line", { x1: bx + 21 + k * 4.5, y1: ly + 4.8, x2: bx + 21 + k * 4.5, y2: ly + 10.6, stroke: "#64748b", "stroke-width": 1.0 }, lv);
+        const lx = isRcd ? bx + bw - 10 : bx + 6;
+        const lw = isRcd ? 7.5 : bw - 12;
+        const slotY = isRcd ? 31 : 61;
+        const slotH = isRcd ? 40 : 16;
+        el("rect", { x: lx, y: slotY, width: lw, height: slotH, rx: 2, fill: "#0f172a", stroke: "#475569", "stroke-width": 1.0 }, lv);
+        if (isRcd) {
+          const ly = st.on ? slotY + 2 : slotY + slotH - 16;
+          el("rect", { x: lx + 1, y: ly, width: lw - 2, height: 14, rx: 1.5, fill: "url(#gDinLever)", stroke: "#020617", "stroke-width": 0.8 }, lv);
+        } else {
+          const ly = st.on ? slotY + 1.5 : slotY + 7;
+          el("rect", { x: lx + 2, y: ly, width: lw - 4, height: 7.5, rx: 2, fill: "url(#gDinLever)", stroke: "#020617", "stroke-width": 0.9 }, lv);
+          el("text", { x: lx + lw / 2, y: ly + 5.4, "text-anchor": "middle", fill: st.on ? "#86efac" : "#fca5a5", "font-size": 4.4, "font-weight": 900 }, lv).textContent = st.on ? "I - ON" : "O - OFF";
         }
-        el("rect", { x: w / 2 - 17, y: 72, width: 34, height: 8, rx: 2, fill: st.on ? "#dcfce7" : "#fee2e2", stroke: st.on ? "#16a34a" : "#dc2626", "stroke-width": 0.9 }, lv);
-        el("text", { x: w / 2, y: 78.2, "text-anchor": "middle", fill: st.on ? "#15803d" : "#b91c1c", "font-size": 6.4, "font-weight": 900 }, lv).textContent = st.on ? "ON" : "OFF";
+        // Status indicator window
+        const ix = isRcd ? bx + 36 : bx + bw - 18;
+        const iy = isRcd ? 44 : 43;
+        el("rect", { x: ix, y: iy, width: 12, height: 7, rx: 1.2, fill: st.on ? "#16a34a" : "#dc2626", stroke: "#334155", "stroke-width": 0.7 }, lv);
+
         if (live && c.type === "mcb_3p") {
           const phKeys = [["L1", 30], ["L2", 70], ["L3", 110]];
           const hasAny = phKeys.some(([k]) => hasPhase(sim.termPotentials.get(c.id + ":" + k) || new Set()));
@@ -5433,7 +5494,7 @@
       setT("drawGuideText", it ? "Tocca il foglio per piegare • Tocca morsetto per collegare" : "Tap canvas to bend • Tap terminal to connect");
       setT("compSheetTitle", it ? "Aggiungi componente" : "Add Component");
       setT("drawerSub", it ? "Impara • Progetta • Simula" : "Learn • Design • Simulate");
-      setT("drawerStdBadge", it ? "v12.1 • IT · 230/400V" : "v12.1 • BD · 220/415V");
+      setT("drawerStdBadge", it ? "v12.2 • IT · 230/400V" : "v12.2 • BD · 220/415V");
       setT("mnNew", it ? "Nuovo circuito" : "New Circuit");
       setT("mnLibrary", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("mnCheck", it ? "Controllo circuito" : "Circuit Check");
@@ -5444,7 +5505,7 @@
       setT("mnStdMeta", it ? "IT → BD" : "BD → IT");
       setT("mnSoundLabel", it ? "Audio" : "Sound");
       setT("mnAbout", it ? "Informazioni" : "About");
-      setT("mnAboutVer", "v12.1");
+      setT("mnAboutVer", "v12.2");
       setT("mnGuide", it ? "Guida utente" : "User Guide");
       setT("libSheetTitle", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("tabCircuits", it ? "Circuiti pronti" : "Ready Circuits");
