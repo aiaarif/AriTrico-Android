@@ -34,3 +34,12 @@ git push -u origin main
 
 ## ৪. ভবিষ্যতে Netlify আপডেট দিলে কী হবে?
 যেকোনো নতুন ফিচার বা ফিক্স Netlify-এ (`arifelettrico.netlify.app`) ডিপ্লয় করলে (বিশেষ করে `sw.js`-এর `CACHE_NAME` বা `index.html` বদলালে) ইনস্টল করা Android অ্যাপটি ইন্টারনেট পেলেই ব্যাকগ্রাউন্ডে নতুন ফাইল নামিয়ে নিচে **New Update Available → Update Now** ব্যানার দেখাবে! বারবার APK বানিয়ে শেয়ার করতে হবে না।
+
+
+## Protected Offline APK Build
+
+- Keep editing the original web app at `app/src/main/assets/www/index.html`.
+- Android Gradle runs `prepareProtectedAssets` before `preBuild`; it copies the complete assets tree to `app/build/generated/protectedAssets/` and packs only the generated `www/index.html`.
+- The original source file is never overwritten.
+- Python 3 (`python3`) must be installed for local builds. GitHub Actions Ubuntu runners already include Python 3.
+- The APK native WebView handler unpacks and validates the bundled HTML before serving it, so the WebView does not need `DecompressionStream` for the packaged copy.

@@ -795,8 +795,12 @@ public class MainActivity extends Activity {
                     }
                     try {
                         InputStream assetIn = getAssets().open("www/index.html");
-                        lastMainSource = "APK-assets";
-                        return buildResponse(rel, assetIn, "no-store");
+                        byte[] bundledHtml = OtaUpdater.readBundledIndex(assetIn);
+                        if (bundledHtml == null) {
+                            throw new IllegalStateException("Bundled index failed unpack/validation");
+                        }
+                        lastMainSource = "APK-assets-protected";
+                        return buildResponse(rel, new ByteArrayInputStream(bundledHtml), "no-store");
                     } catch (Throwable e) {
                         lastMainSource = "APK-open-FAILED";
                         recordWebError("Failed to open assets/www/index.html: " + e.getMessage());

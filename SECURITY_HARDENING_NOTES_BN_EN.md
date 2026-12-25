@@ -22,3 +22,13 @@
 - ZIP structure and unchanged web/Android source files were checked.
 - A Gradle build was not run in this environment. Run the existing GitHub Actions workflow and test the APK
   on-device before replacing the currently working APK.
+
+
+## Offline APK web-asset protection (this update)
+- The Android build now copies all web assets to a generated build-only assets directory and runs `protect.py` on the copied `www/index.html`.
+- The original editable source at `app/src/main/assets/www/index.html` is not modified.
+- `MainActivity` reads the packaged wrapper, and `OtaUpdater.readBundledIndex()` unpacks and validates it in native code before serving it to WebView. The WebView never executes the wrapper's decompression loader.
+- OTA downloads continue to use the existing `unpackIfProtected()` path and store validated plain HTML in the app-private OTA directory.
+- This is obfuscation/deterrence, not cryptographic secrecy: the payload and key are both inside the APK and a determined reverse engineer can recover them.
+- GitHub Actions / local Android builds require Python 3 (`python3`) on PATH. The GitHub-hosted Ubuntu runner includes it.
+- Build and on-device validation are still required before replacing the currently installed APK.

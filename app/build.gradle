@@ -18,6 +18,13 @@ android {
         buildConfig true
     }
 
+    // Package a protected copy of the web assets; keep the editable source untouched.
+    sourceSets {
+        main {
+            assets.setSrcDirs([file("$buildDir/generated/protectedAssets")])
+        }
+    }
+
     buildTypes {
         debug {
             // Keep the existing installable/debug-signed APK workflow, but obfuscate Java bytecode.
@@ -38,4 +45,32 @@ android {
 
 dependencies {
     // Pure Android SDK — zero external dependency conflicts, fast CI build, tiny APK!
+}
+
+
+// Create a build-only asset tree. The original app/src/main/assets/www/index.html
+// remains readable/editable in the repository but is not copied into the APK.
+def protectedAssetsDir = file("$buildDir/generated/protectedAssets")
+tasks.register("prepareProtectedAssets") {
+    inputs.dir(file("src/main/assets"))
+    inputs.file(rootProject.file("protect.py"))
+    outputs.dir(protectedAssetsDir)
+    doLast {
+        delete(protectedAssetsDir)
+        copy {
+            from(file("src/main/assets"))
+            into(protectedAssetsDir)
+        }
+        exec {
+            commandLine "python3",
+                rootProject.file("protect.py").absolutePath,
+                file("src/main/assets/www/index.html").absolutePath,
+                new File(protectedAssetsDir, "www/index.html").absolutePath,
+                "arifelettrico.netlify.app"
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("prepareProtectedAssets")
 }

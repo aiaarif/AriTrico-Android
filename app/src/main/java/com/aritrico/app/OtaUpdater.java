@@ -347,6 +347,29 @@ public final class OtaUpdater {
         }
     }
 
+    /**
+     * Reads the bundled index asset, unpacks the build-time protected wrapper when present,
+     * and validates the resulting AriTrico HTML before WebView receives it.
+     */
+    public static byte[] readBundledIndex(InputStream input) {
+        if (input == null) return null;
+        try (InputStream in = input; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                total += n;
+                if (total > MAX_FILE_BYTES) return null;
+                bos.write(buf, 0, n);
+            }
+            byte[] html = unpackIfProtected(bos.toByteArray());
+            return isValidAppHtml(html) ? html : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "Bundled index unpack failed: " + t.getMessage());
+            return null;
+        }
+    }
+
     private static byte[] unpackIfProtected(byte[] raw) {
         if (raw == null || raw.length == 0) return raw;
         String text = new String(raw, StandardCharsets.UTF_8);
