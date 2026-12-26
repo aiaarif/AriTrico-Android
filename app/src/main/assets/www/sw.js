@@ -1,4 +1,4 @@
-const CACHE_NAME = "aritrico-v12.2";
+const CACHE_NAME = "aritrico-v12.4";
 const APP_SHELL = [
   "./",
   "./index.html",
