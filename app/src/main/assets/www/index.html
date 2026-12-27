@@ -2307,16 +2307,40 @@
       return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
     }
 
+    // ---- Symbol-mode (schematic) layouts: contactor / relay / timer are drawn as separate power & control parts ----
+    const SYM_DEFS = (() => {
+      const mk = (type, w, h, pos) => ({ w, h, terms: COMP_DEFS[type].terms.map(t => { const p = pos[t.id]; return Object.assign({}, t, { x: p[0], y: p[1], dir: p[2] }); }) });
+      const rt = (a, b, c2, d, e, f) => ({ A1: [30, 10, "up"], A2: [30, 120, "down"], [a]: [70, 10, "up"], [b]: [110, 10, "up"], [c2]: [90, 120, "down"], [d]: [150, 10, "up"], [e]: [190, 10, "up"], [f]: [170, 120, "down"] });
+      return {
+        contactor: mk("contactor", 310, 180, { L1: [30, 10, "up"], L2: [60, 10, "up"], L3: [90, 10, "up"], T1: [30, 170, "down"], T2: [60, 170, "down"], T3: [90, 170, "down"], A1: [140, 10, "up"], A2: [140, 170, "down"], "13": [190, 10, "up"], "14": [190, 170, "down"], "21": [220, 10, "up"], "22": [220, 170, "down"], "43": [250, 10, "up"], "44": [250, 170, "down"], "31": [280, 10, "up"], "32": [280, 170, "down"] }),
+        relay: mk("relay", 220, 130, rt("12", "14", "11", "22", "24", "21")),
+        timer: mk("timer", 220, 130, rt("16", "18", "15", "26", "28", "25"))
+      };
+    })();
+    function defOf(c) { return (state.viewMode === "symbol" && SYM_DEFS[c.type]) || COMP_DEFS[c.type]; }
+    // Keep every component's x/y in the layout of the current view mode (shift neighbours when a part gets wider).
+    function ensureLayout() {
+      const mode = state.viewMode, stale = state.components.filter(c => (c.lm || "realistic") !== mode);
+      if (!stale.length) return;
+      const toSym = mode === "symbol";
+      const wide = stale.filter(c => SYM_DEFS[c.type]).map(c => ({ c, dw: SYM_DEFS[c.type].w - COMP_DEFS[c.type].w }));
+      wide.sort((a, b) => toSym ? a.c.x - b.c.x : b.c.x - a.c.x);
+      wide.forEach(({ c, dw }) => { const x0 = c.x; stale.forEach(o => { if (o !== c && o.x > x0) o.x += toSym ? dw : -dw; }); });
+      stale.forEach(c => { c.lm = mode; });
+      try { _rerouteWireList([...state.wires]); } catch (e) {}
+      saveLocal();
+    }
+
     function compRot(c) { return (((c.rot || 0) % 360) + 360) % 360; }
     function rotLocal(c, x, y) {
-      const d = COMP_DEFS[c.type], cx = d.w / 2, cy = d.h / 2;
+      const d = defOf(c), cx = d.w / 2, cy = d.h / 2;
       let dx = x - cx, dy = y - cy;
       for (let i = 0; i < compRot(c) / 90; i++) { const t = dx; dx = -dy; dy = t; }
       return { x: c.x + cx + dx, y: c.y + cy + dy };
     }
-    function compTf(c) { const d = COMP_DEFS[c.type]; return `translate(${c.x},${c.y}) rotate(${compRot(c)} ${d.w / 2} ${d.h / 2})`; }
+    function compTf(c) { const d = defOf(c); return `translate(${c.x},${c.y}) rotate(${compRot(c)} ${d.w / 2} ${d.h / 2})`; }
     function compBounds(c) {
-      const d = COMP_DEFS[c.type], sw = compRot(c) % 180 !== 0, w = sw ? d.h : d.w, h = sw ? d.w : d.h;
+      const d = defOf(c), sw = compRot(c) % 180 !== 0, w = sw ? d.h : d.w, h = sw ? d.w : d.h;
       return { x: c.x + d.w / 2 - w / 2, y: c.y + d.h / 2 - h / 2, w, h };
     }
     function rotateSelected(step) {
@@ -2329,7 +2353,7 @@
     function getTermWorld(compId, termId) {
       const c = state.components.find(x => x.id === compId);
       if (!c) return null;
-      const t = COMP_DEFS[c.type].terms.find(x => x.id === termId);
+      const t = defOf(c).terms.find(x => x.id === termId);
       if (!t) return null;
       const r = rotLocal(c, t.x, t.y);
       const dirs = ["up", "right", "down", "left"];
@@ -3578,244 +3602,282 @@
     }
 
     function drawComponentSymbol(c, g) {
-      const def = COMP_DEFS[c.type];
+      const def = defOf(c);
       const w = def ? def.w : 80, h = def ? def.h : 80;
       const st = c.state || {};
       const live = state.appMode === "live";
-      const on = live && !!(st.energized || st.on || st.run || st.running || st.pressed);
-      const S = "#111827";
-      const TAG_COL = "#7e22ce";
-      const A = on ? "#16a34a" : S;
+      const INK = "#0f172a", ACT = "#16a34a", BAD = "#dc2626", TAGC = "#7c3aed", MUT = "#64748b";
       const tag = (c.tag || "").trim();
-      const tX = (id) => { const t = def && def.terms.find(x => x.id === id); return t ? t.x : w / 2; };
-      const tY = (id) => { const t = def && def.terms.find(x => x.id === id); return t ? t.y : h / 2; };
-      const ln = (x1, y1, x2, y2, col = S, sw = 1.65, dash = "") => {
-        const o = { x1, y1, x2, y2, stroke: col, "stroke-width": sw, "stroke-linecap": "round" };
-        if (dash) o["stroke-dasharray"] = dash;
-        el("line", o, g);
-      };
-      const bx = (x, y, rw, rh, col = S, fill = "#ffffff", sw = 1.65, rx = 0) => {
-        el("rect", { x, y, width: rw, height: rh, rx, fill, stroke: col, "stroke-width": sw }, g);
-      };
-      const circ = (cx, cy, r, col = S, fill = "#ffffff", sw = 1.65) => {
-        el("circle", { cx, cy, r, fill, stroke: col, "stroke-width": sw }, g);
-      };
-      const txt = (x, y, s, sz = 7.5, col = S, anchor = "middle", wt = 800) => {
-        el("text", { x, y, "text-anchor": anchor, fill: col, "font-size": sz, "font-weight": wt, "font-family": "sans-serif" }, g).textContent = s;
-      };
-      const tagTxt = (x, y, s) => {
-        el("text", { x, y, "text-anchor": "end", fill: TAG_COL, "font-size": 7.4, "font-weight": 800, "font-style": "italic", "font-family": "serif" }, g).textContent = s;
-      };
-      const termNum = (x, y, s, side = "right") => {
-        el("text", { x: side === "right" ? x + 5 : x - 5, y, "text-anchor": side === "right" ? "start" : "end", fill: TAG_COL, "font-size": 5.6, "font-weight": 700, "font-family": "sans-serif" }, g).textContent = s;
+      const T = (id) => (def && def.terms.find(x => x.id === id)) || { x: w / 2, y: h / 2 };
+      const mode = live ? (st.mode || (st.on ? "fwd" : "off")) : "off";
+      const energ = live && !!st.energized;
+      const on = live && !!(st.energized || st.on || st.coilOn);
+      const running = live && ["fwd", "rev", "star", "delta"].includes(st.mode || (st.on ? "fwd" : "off"));
+      const fault = !!st.burnt || (live && (mode === "short" || mode === "single"));
+      const ln = (x1, y1, x2, y2, col = INK, sw = 1.8, dash = "") => { const o = { x1, y1, x2, y2, stroke: col, "stroke-width": sw, "stroke-linecap": "round" }; if (dash) o["stroke-dasharray"] = dash; return el("line", o, g); };
+      const pl = (pts, col = INK, sw = 1.8, fill = "none") => el("polyline", { points: pts.map(p => p.join(",")).join(" "), fill, stroke: col, "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round" }, g);
+      const rc = (x, y, rw, rh, col = INK, fill = "#fff", sw = 1.8, rx = 2) => el("rect", { x, y, width: rw, height: rh, rx, fill, stroke: col, "stroke-width": sw }, g);
+      const ci = (cx, cy, r, col = INK, fill = "#fff", sw = 1.8) => el("circle", { cx, cy, r, fill, stroke: col, "stroke-width": sw }, g);
+      const tx = (x, y, s, sz = 8, col = INK, an = "middle", wt = 800, st2 = "normal") => { const t = el("text", { x, y, "text-anchor": an, fill: col, "font-size": sz, "font-weight": wt, "font-style": st2, "font-family": "system-ui,sans-serif" }, g); t.textContent = s; return t; };
+      const tg = (x, y, s, an = "end") => tx(x, y, s, 8.2, TAGC, an, 800, "italic");
+      const tn = (x, y, s, an = "start") => { if (def && def.terms.some(t => t.label === s)) return null; const t = tx(x, y, s, 6.4, MUT, an, 700); t.setAttribute("stroke", "#fff"); t.setAttribute("stroke-width", 2); t.setAttribute("paint-order", "stroke"); return t; };
+      const halo = (x1, y1, x2, y2) => ln(x1, y1, x2, y2, "#fff", 5);
+      const arrow = (x, y, dir) => pl(dir === "r" ? [[x - 4, y - 3], [x, y], [x - 4, y + 3]] : [[x + 4, y - 3], [x, y], [x + 4, y + 3]], INK, 1.3);
+      const dot = (x, y, col = INK) => ci(x, y, 2, col, col, 1);
+      const gnd = (x, y, col = ACT) => { ln(x, y, x, y + 6, col, 1.6); ln(x - 6, y + 6, x + 6, y + 6, col, 1.6); ln(x - 4, y + 9, x + 4, y + 9, col, 1.6); ln(x - 2, y + 12, x + 2, y + 12, col, 1.6); };
+
+      el("rect", { x: 0, y: 0, width: w, height: h, fill: "rgba(255,255,255,0.001)" }, g);
+      const tagV = (x, y, s) => { const t = tx(x, y, s, 8.2, TAGC, "middle", 800, "italic"); t.setAttribute("transform", `rotate(-90 ${x} ${y})`); t.setAttribute("font-family", "serif"); return t; };
+
+      // vertical IEC switch contact (fixed top, pivot bottom)
+      const swc = (x, yt, yb, closed, col, nc = false) => {
+        ln(x, yt, x, yt - 0.01, col);
+        if (closed) ln(x, yb, x, yt, col, 2); else ln(x, yb, x - 11, yt + 6, col, 2);
+        if (nc) ln(x - 5, yt + 8, x + 5, yt + 8, col, 1.5);
       };
 
-      // 1. Supply L1 / L2 / L3 / N
       if (c.type === "supply_1p" || c.type === "supply_3p") {
-        (def.terms || []).forEach(t => {
-          circ(t.x, t.y + 12, 9.5, S, "#ffffff", 1.6);
-          txt(t.x, t.y + 14.8, t.label || t.id, 6.8, S, "middle", 800);
-          ln(t.x, t.y, t.x, t.y + 2.5, S, 1.4);
+        tx(w / 2, 17, c.type === "supply_1p" ? "~ 230 V  50 Hz" : "3N ~ 415 V  50 Hz", 8.5, "#1d4ed8");
+        ln(14, 27, w - 14, 27, "#93c5fd", 1.4, "3 3");
+        (def.terms).forEach(t => {
+          const col = t.id === "E" ? ACT : INK;
+          ln(t.x, 50, t.x, t.y, col, 1.8); ci(t.x, 40, 9.5, col, "#fff", 1.8);
+          tx(t.x, 43.2, t.id === "E" ? "PE" : t.label, 7.4, col);
         });
       }
-      // 2. MCB / RCD / DC MCB (per user image 1: X cross + thermal flag + dashed link)
-      else if (c.type === "mcb_sp" || c.type === "mcb_dp" || c.type === "mcb_3p" || c.type === "mcb_rcd" || c.type === "mcb_dc") {
-        const pairs = c.type === "mcb_sp" ? [["IN", "OUT"]] :
-                      c.type === "mcb_3p" ? [["L1", "T1"], ["L2", "T2"], ["L3", "T3"]] :
-                      c.type === "mcb_dc" ? [["P_IN", "P_OUT"], ["M_IN", "M_OUT"]] :
-                      [["L_IN", "L_OUT"], ["N_IN", "N_OUT"]];
-        const col = st.on ? "#16a34a" : S;
-        pairs.forEach(([a, b], idx) => {
-          const x = tX(a);
-          ln(x, tY(a), x, 36, col);
-          ln(x, 74, x, tY(b), col);
-          // Breaker X cross
-          ln(x - 3.5, 32.5, x + 3.5, 39.5, col, 1.4);
-          ln(x + 3.5, 32.5, x - 3.5, 39.5, col, 1.4);
-          // Moving blade
-          ln(x, 74, st.on ? x : x - 11, 38, col, 1.85);
-          termNum(x, 23, String(idx * 2 + 1), "left");
-          termNum(x, 89, String(idx * 2 + 2), "left");
+      else if (/^mcb_(sp|dp|3p|rcd|dc)$/.test(c.type)) {
+        const pairs = c.type === "mcb_sp" ? [["IN", "OUT"]] : c.type === "mcb_3p" ? [["L1", "T1"], ["L2", "T2"], ["L3", "T3"]] : c.type === "mcb_dc" ? [["P_IN", "P_OUT"], ["M_IN", "M_OUT"]] : [["L_IN", "L_OUT"], ["N_IN", "N_OUT"]];
+        const closed = !!st.on && !st._trip;
+        const col = closed && live ? ACT : INK;
+        pairs.forEach(([a, b], i) => {
+          const x = T(a).x;
+          ln(x, T(a).y, x, 36, col); ln(x, 76, x, T(b).y, col);
+          swc(x, 36, 76, closed, col);
+          ln(x - 3.5, 32.5, x + 3.5, 39.5, col, 1.5); ln(x + 3.5, 32.5, x - 3.5, 39.5, col, 1.5);
+          rc(x + 3, 52, 6, 10, col, "#fff", 1.2, 1);
+          tn(x + 6, 24, String(i * 2 + 1)); tn(x + 6, 94, String(i * 2 + 2));
         });
-        if (pairs.length > 1) {
-          ln(tX(pairs[0][0]) - 6, 56, tX(pairs[pairs.length - 1][0]) - 6, 56, S, 1.15, "3 2.5");
-        }
-        // Small thermal trip flag on first pole blade
-        const fx = tX(pairs[0][0]) - 7;
-        bx(fx - 2.5, 50, 5, 7, col, col, 0.8);
-        tagTxt(tX(pairs[0][0]) - 15, 58, tag || (c.type === "mcb_rcd" ? "-Q1" : "-F1"));
+        const x0 = T(pairs[0][0]).x, x1 = T(pairs[pairs.length - 1][0]).x;
+        if (pairs.length > 1) ln(x0 - 5, 58, x1 - 5, 58, MUT, 1.1, "3 3");
+        rc(x0 - 22, 50, 8, 16, "#334155", closed ? "#bbf7d0" : "#fecaca", 1.2, 2);
+        if (c.type === "mcb_rcd") { pairs.forEach(([a]) => ci(T(a).x, 58, 6, INK, "none", 1.4)); tx(w / 2, 84, "RCD  I\u0394n", 7, MUT); }
+        if (st._trip) tx(w / 2, 20, "TRIP", 7.5, BAD);
+        tg(x0 - 24, 40, "-" + (tag || (c.type === "mcb_rcd" ? "Q1" : "F1")));
       }
-      // 3. Magnetic Contactor (per user image 1: half-circle arc contacts + angled blade + dashed link)
       else if (c.type === "contactor") {
-        const poles = [["L1", "T1", "1", "2"], ["L2", "T2", "3", "4"], ["L3", "T3", "5", "6"]];
-        const col = on ? "#16a34a" : S;
-        poles.forEach(([a, b, n1, n2]) => {
-          const x = tX(a);
-          ln(x, tY(a), x, 36, col);
-          ln(x, 74, x, tY(b), col);
-          // Half-circle arc contact
-          el("path", { d: `M ${x} 36 A 4.2 4.2 0 0 1 ${x} 44`, fill: "none", stroke: col, "stroke-width": 1.45 }, g);
-          ln(x, 74, on ? x : x - 10, 39, col, 1.85);
-          termNum(x, 24, n1, "left");
-          termNum(x, 88, n2, "left");
+        const col = energ ? ACT : INK, t2 = "-" + (tag || "KM1");
+        [30, 60, 90].forEach(x => {
+          ln(x, 10, x, 66, col); ln(x, 114, x, 170, col); swc(x, 66, 114, energ, col);
+          el("path", { d: `M ${x - 4} 72 A 4 4 0 0 1 ${x + 4} 72`, fill: "none", stroke: col, "stroke-width": 1.5 }, g);
         });
-        ln(tX("L1") - 8, 56, tX("L3") - 5, 56, S, 1.1, "3 2.5");
-        tagTxt(tX("L1") - 12, 59, "-" + (tag || "KM1"));
+        ln(24, 94, 96, 94, MUT, 1.1, "3 3"); tagV(12, 92, t2);
+        ln(140, 10, 140, 70, col); ln(140, 110, 140, 170, col);
+        rc(126, 70, 28, 40, col, energ ? "#dcfce7" : "#fff", 1.8, 1); tagV(116, 90, t2);
+        [[190, false], [220, true], [250, false], [280, true]].forEach(([x, nc]) => {
+          const cl = nc ? !energ : energ, cc = cl && live ? ACT : INK;
+          ln(x, 10, x, 70, cc); ln(x, 110, x, 170, cc);
+          if (cl) ln(x, 110, x, 70, cc, 2); else ln(x, 110, x - 9, 76, cc, 2);
+          if (nc) ln(x - 5, 80, x + 5, 80, cc, 1.5);
+          tagV(x - 12, 92, t2);
+        });
       }
-      // 4. OLR Overload Relay (per user image 1: 3-pole U-shaped bimetal heaters inside rectangle)
       else if (c.type === "olr") {
-        const poles = [["L1", "T1"], ["L2", "T2"], ["L3", "T3"]];
-        const x1 = tX("L1") - 12, x2 = tX("L3") + 12;
-        bx(x1, 44, x2 - x1, 22, S, "none", 1.35);
-        poles.forEach(([a, b]) => {
-          const x = tX(a);
-          ln(x, tY(a), x, 44, S);
-          el("polyline", { points: `${x},44 ${x},50 ${x+7},50 ${x+7},60 ${x},60 ${x},66`, fill: "none", stroke: S, "stroke-width": 1.55 }, g);
-          ln(x, 66, x, tY(b), S);
+        const trip = !!st.tripped, col = trip ? BAD : INK;
+        el("rect", { x: 28, y: 46, width: 124, height: 20, rx: 3, fill: "#fff", stroke: col, "stroke-width": 1.3, "stroke-dasharray": "4 3" }, g);
+        [40, 90, 140].forEach((x, i) => { ln(x, 10, x, 49, col); pl([[x, 49], [x + 9, 49], [x + 9, 63], [x, 63]], col, 1.6); ln(x, 63, x, 100, col); tn(x + 4, 24, String(i * 2 + 1)); tn(x + 4, 94, String(i * 2 + 2)); });
+        
+        [[10, 24, 1, false], [170, 156, -1, true]].forEach(([t0, x, s, no]) => {
+          const cl = no ? trip : !trip, cc = cl ? (trip ? BAD : ACT) : INK;
+          pl([[t0, 40], [x, 40], [x, 46]], cc, 1.5); pl([[x, 64], [x, 70], [t0, 70]], cc, 1.5);
+          if (cl) ln(x, 64, x, 46, cc, 2); else ln(x, 64, x + 7 * s, 50, cc, 2);
         });
-        tagTxt(x1 - 4, 58, "-" + (tag || "F2"));
+        tx(90, 80, trip ? "TRIPPED" : "I >", 7.5, trip ? BAD : MUT);
+        tg(22, 36, "-" + (tag || "F2"));
       }
-      // 5. Coil / Relay / Timer
-      else if (c.type === "coil_km" || c.type === "relay" || c.type === "timer") {
-        const a1 = tY("A1") !== h / 2 ? tY("A1") : 10;
-        const a2 = tY("A2") !== h / 2 ? tY("A2") : h - 10;
-        ln(tX("A1"), a1, tX("A1"), 33, A);
-        ln(tX("A2"), 57, tX("A2"), a2, A);
-        bx(tX("A1") - 14, 33, 28, 24, A, on ? "#dcfce7" : "#ffffff", 1.65);
-        termNum(tX("A1"), 25, "A1", "right");
-        termNum(tX("A2"), 69, "A2", "right");
-        tagTxt(tX("A1") - 18, 48, "-" + (tag || (c.type === "timer" ? "KT1" : "KM1")));
-        if (c.type === "timer") {
-          ln(tX("A1") - 6, 33, tX("A1") - 6, 57, A, 1.2);
-          ln(tX("A1") - 14, 41, tX("A1") - 6, 49, A, 1.2);
-          ln(tX("A1") - 6, 41, tX("A1") - 14, 49, A, 1.2);
+      else if (c.type === "relay" || c.type === "timer") {
+        const isT = c.type === "timer", pwr = energ || (isT && live && !!st.coilOn), col = pwr ? ACT : INK;
+        const t2 = "-" + (tag || (isT ? "KT1" : "KA1")), cl = energ || (isT && live && !!st.out);
+        ln(30, 10, 30, 45, col); ln(30, 85, 30, 120, col); rc(16, 45, 28, 40, col, pwr ? "#dcfce7" : "#fff", 1.8, 1);
+        if (isT) tx(30, 69, st.mode || "TON", 7, col);
+        tagV(8, 65, t2);
+        [[70, 90, 110], [150, 170, 190]].forEach(([xn, xc, xo]) => {
+          ln(xn, 10, xn, 52, INK); ln(xo, 10, xo, 52, INK); ln(xc, 120, xc, 92, INK);
+          dot(xn, 52); dot(xo, 52); dot(xc, 92);
+          const tip = cl ? xo : xn; halo(xc, 92, tip, 52); ln(xc, 92, tip, 52, cl ? ACT : INK, 2.1);
+          tagV(xn - 14, 92, t2);
+        });
+        ln(44, 72, 164, 72, MUT, 1.1, "3 3");
+        if (isT) tx(110, 127, (Math.round(Number(st.elapsed) || 0)) + " / " + (Number(st.delaySec) || 5) + " s", 7, MUT);
+      }
+      else if (c.type === "coil_km") {
+        const col = energ || (c.type === "timer" && live && st.coilOn) ? ACT : INK;
+        const a1 = T("A1"), a2 = T("A2");
+        const vert = c.type === "coil_km";
+        if (vert) { ln(a1.x, a1.y, a1.x, 24, col); ln(a2.x, 66, a2.x, a2.y, col); rc(a1.x - 17, 24, 34, 42, col, col === ACT ? "#dcfce7" : "#fff", 1.8); tx(a1.x, 49, "KM", 9, col); tn(a1.x + 5, 22, "A1"); tn(a1.x + 5, 76, "A2"); tg(a1.x - 20, 48, "-" + (tag || "KM1")); }
+        else {
+          const x0 = a1.x, x1 = a2.x;
+          ln(x0, 10, x0, 16, col); ln(x1, 10, x1, 16, col); rc(x0, 16, x1 - x0, 20, col, col === ACT ? "#dcfce7" : "#fff", 1.8);
+          tx((x0 + x1) / 2, 30, c.type === "timer" ? (st.mode || "TON") : "KA", 8.5, col);
+          tn(x0 + 4, 22, "A1"); tn(x1 + 4, 22, "A2");
+          const left = c.type === "relay" ? [["11", "12", "14"], 10, 1] : [["15", "16", "18"], 10, 1];
+          const right = c.type === "relay" ? [["21", "22", "24"], 130, -1] : [["25", "26", "28"], 150, -1];
+          const cl = energ || (c.type === "timer" && live && !!st.out);
+          [left, right].forEach(([ids, t0, s]) => {
+            const P = t0 + 28 * s, K = t0 + 46 * s, ycom = 40, ync = 70, yno = 100;
+            ln(t0, ycom, P, ycom, INK, 1.6); ln(t0, ync, K, ync, INK, 1.6); ln(t0, yno, K, yno, INK, 1.6);
+            halo(P, ycom, K, cl ? yno : ync); ln(P, ycom, K, cl ? yno : ync, cl ? ACT : INK, 2);
+            dot(P, ycom); dot(K, ync); dot(K, yno);
+            tn(t0 + 4 * s, ycom - 4, ids[0], s > 0 ? "start" : "end"); tn(t0 + 4 * s, ync + 2, ids[1], s > 0 ? "start" : "end"); tn(t0 + 4 * s, yno - 4, ids[2], s > 0 ? "start" : "end");
+          });
+          ln((x0 + x1) / 2, 36, (x0 + x1) / 2, 108, MUT, 1.1, "3 3");
+          if (c.type === "timer") { const d = Math.max(1, Number(st.delaySec) || 5), p = Math.min(1, (Number(st.elapsed) || 0) / d); rc(x0 + 4, 118, x1 - x0 - 8, 6, MUT, "#e2e8f0", 0.8, 3); if (p > 0) rc(x0 + 4, 118, (x1 - x0 - 8) * p, 6, ACT, ACT, 0.8, 3); tx((x0 + x1) / 2, 134, d + " s", 7, MUT); }
         }
+        tg(c.type === "coil_km" ? 14 : (c.type === "timer" ? 36 : 36), 22, "-" + (tag || (c.type === "timer" ? "KT1" : c.type === "relay" ? "KA1" : "KM1")));
       }
-      // 6. Auxiliary NO / NC Contacts
       else if (c.type === "aux_no" || c.type === "aux_nc") {
-        const isNO = c.type === "aux_no";
-        const closed = isNO ? on : !on;
-        const t1 = isNO ? "13" : "21", t2 = isNO ? "14" : "22";
-        const col = closed ? "#16a34a" : S;
-        ln(40, tY(t1), 40, 31, col);
-        ln(40, 59, 40, tY(t2), col);
-        ln(40, 59, closed ? 40 : (isNO ? 30 : 48), 32, col, 1.85);
-        termNum(40, 24, t1, "right");
-        termNum(40, 72, t2, "right");
-        tagTxt(24, 48, "-" + (tag || "KM1"));
+        const nc = c.type === "aux_nc", cl = nc ? !energ : energ, col = cl && live ? ACT : INK;
+        ln(40, 10, 40, 30, col); ln(40, 60, 40, 80, col);
+        if (cl) ln(40, 60, 40, 30, col, 2); else ln(40, 60, 51, 34, col, 2);
+        if (nc) ln(35, 36, 45, 36, col, 1.5);
+        ln(52, 62, 64, 62, MUT, 1, "2 2"); tn(46, 22, nc ? "21" : "13"); tn(46, 76, nc ? "22" : "14");
+        tg(30, 50, "-" + (tag || "KM1"));
       }
-      // 7. Pushbuttons ON (NO) / OFF (NC) (per user image 4: T-bar actuator)
       else if (c.type === "pb_on" || c.type === "pb_off") {
-        const isNO = c.type === "pb_on";
-        const closed = isNO ? !!st.pressed : !st.pressed;
-        const t1 = isNO ? "3" : "1", t2 = isNO ? "4" : "2";
-        const x = tX(t1);
-        const col = closed ? "#16a34a" : S;
-        ln(x, tY(t1), x, 30, col);
-        ln(x, 56, x, tY(t2), col);
-        circ(x, 30, 2.5, col, "#ffffff", 1.4);
-        circ(x, 56, 2.5, col, "#ffffff", 1.4);
-        // Horizontal T-bar bridge
-        const bxPos = closed ? x : (isNO ? x - 6 : x + 4);
-        ln(bxPos, 28, bxPos, 58, col, 2.0);
-        ln(bxPos, 43, bxPos - 10, 43, isNO ? "#16a34a" : "#dc2626", 2.0);
-        termNum(x, 21, isNO ? "13" : "11", "right");
-        termNum(x, 70, isNO ? "14" : "12", "right");
-        tagTxt(x - 16, 46, isNO ? "-S1" : "-S2");
+        const nc = c.type === "pb_off", pr = !!st.pressed, cl = nc ? !pr : pr, col = cl && live ? ACT : INK;
+        ln(45, 10, 45, 30, col); ln(45, 60, 45, 80, col);
+        if (cl) ln(45, 60, 45, 30, col, 2); else ln(45, 60, 56, 34, col, 2);
+        if (nc) ln(40, 38, 50, 38, col, 1.5);
+        const hy = pr ? 52 : 44; ln(58, 62, 58, hy, MUT, 1.1, "3 3"); ln(51, hy, 65, hy, nc ? BAD : ACT, 3);
+        tn(51, 24, nc ? "11" : "13"); tn(51, 74, nc ? "12" : "14");
+        tg(36, 50, "-" + (tag || (nc ? "S2" : "S1")));
+        
       }
-      // 8. 1-Way Switch (per user image 5: two circle terminals + diagonal blade)
-      else if (c.type === "sw_1way") {
-        const col = st.on ? "#16a34a" : S;
-        const y1 = 26, y2 = 64, x = w / 2;
-        ln(x, tY("COM") !== h/2 ? tY("COM") : 10, x, y1, col);
-        ln(x, y2, x, tY("L1") !== h/2 ? tY("L1") : h - 10, col);
-        circ(x, y1, 3.2, col, "#ffffff", 1.5);
-        circ(x, y2, 3.2, col, "#ffffff", 1.5);
-        ln(x, y1, st.on ? x : x + 13, st.on ? y2 : y2 - 6, col, 2.0);
-        tagTxt(x - 10, 48, tag || "-S1");
+      else if (c.type === "selector") {
+        const pos = st.pos || "OFF", t0 = T("COM"), ta = T("AUTO"), tm = T("MAN");
+        ln(t0.x, t0.y, t0.x, 66, pos !== "OFF" ? ACT : INK); ln(ta.x, ta.y, ta.x, 66, pos === "AUTO" ? ACT : INK); ln(tm.x, tm.y, tm.x, 66, pos === "MAN" ? ACT : INK);
+        const tip = pos === "AUTO" ? [ta.x, 66] : pos === "MAN" ? [tm.x, 66] : [t0.x + 22, 46];
+        ln(t0.x, 66, tip[0], tip[1], pos !== "OFF" ? ACT : INK, 2.2); dot(t0.x, 66); dot(ta.x, 66); dot(tm.x, 66);
+        ci(70, 28, 14, INK, "#fff", 1.6); ln(70, 28, pos === "AUTO" ? 62 : pos === "MAN" ? 78 : 70, pos === "OFF" ? 17 : 19, pos === "OFF" ? BAD : ACT, 2.4);
+        tx(40, 20, "AUTO", 6.6, pos === "AUTO" ? "#7c3aed" : MUT); tx(70, 12, "OFF", 6.6, pos === "OFF" ? BAD : MUT); tx(100, 20, "MAN", 6.6, pos === "MAN" ? "#ea580c" : MUT);
+        tg(22, 58, "-" + (tag || "S3"));
       }
-      // 9. 2-Way Switch (per user image 5: SPDT 1 common to 2 throws)
-      else if (c.type === "sw_2way") {
-        const col = st.on ? "#16a34a" : S;
-        const cx = w / 2;
-        ln(cx, 12, cx, 28, col);
-        circ(cx, 28, 3.2, col, "#ffffff", 1.5);
-        circ(cx - 14, 64, 3.2, S, "#ffffff", 1.5);
-        circ(cx + 14, 64, 3.2, S, "#ffffff", 1.5);
-        ln(cx, 28, st.on ? cx + 14 : cx - 14, 64, col, 2.0);
-        tagTxt(cx - 18, 48, tag || "-S2");
+      else if (c.type === "float_tank") {
+        const lv = state.tankLevel || 0, fl = !!st.fl;
+        rc(96, 14, 70, 132, "#0369a1", "#f0f9ff", 1.8, 6); rc(98, 146 - 1.2 * lv - 2, 66, 1.2 * lv, "none", "#38bdf8", 0, 4); tx(131, 160 - 4, Math.round(lv) + "%", 8, "#0369a1");
+        ln(131, 14, 131, 70 + (fl ? -24 : 24), MUT, 1.2, "3 3");
+        ln(10, 40, 52, 40, INK, 1.7); ln(10, 80, 70, 80, INK, 1.7); ln(10, 120, 70, 120, INK, 1.7);
+        halo(52, 40, 70, fl ? 120 : 80); ln(52, 40, 70, fl ? 120 : 80, ACT, 2.2); dot(52, 40); dot(70, 80); dot(70, 120);
+        tn(14, 36, "COM"); tn(14, 76, "NC"); tn(14, 116, "NO"); ci(131, fl ? 40 : 100, 8, "#0369a1", "#bae6fd", 1.6); tg(88, 14, "-" + (tag || "SL1"), "end");
       }
-      // 10. Bell Push Switch (per user image 7: bell icon + dashed line to NO switch)
-      else if (c.type === "sw_bell") {
-        const col = st.pressed ? "#16a34a" : S;
-        const x = w / 2 + 8;
-        ln(x, 12, x, 28, col);
-        ln(x, 60, x, h - 12, col);
-        circ(x, 28, 2.8, col, "#ffffff", 1.45);
-        circ(x, 60, 2.8, col, "#ffffff", 1.45);
-        ln(x, 60, st.pressed ? x : x - 11, 31, col, 2.0);
-        // Dashed actuator + bell silhouette on left
-        ln(x - 18, 44, x - 6, 44, S, 1.2, "2.5 2");
-        circ(x - 24, 39, 3.5, S, "none", 1.5);
-        el("path", { d: `M ${x-29} 52 L ${x-27} 43 Q ${x-24} 40 ${x-21} 43 L ${x-19} 52 Z`, fill: "none", stroke: S, "stroke-width": 1.5 }, g);
-        tagTxt(x - 32, 47, tag || "-SB");
-      }
-      // 11. Calling Bell (per user image 6: semicircle dome on base)
-      else if (c.type === "call_bell") {
-        const col = on ? "#ca8a04" : S;
-        const cx = w / 2, cy = h / 2 + 8;
-        ln(12, cy, cx - 10, cy, col, 1.65);
-        ln(cx + 10, cy, w - 12, cy, col, 1.65);
-        ln(cx - 10, cy, cx - 10, cy - 5, col, 1.65);
-        ln(cx + 10, cy, cx + 10, cy - 5, col, 1.65);
-        // Semicircle bell dome
-        el("path", { d: `M ${cx - 18} ${cy - 5} A 18 18 0 0 1 ${cx + 18} ${cy - 5} Z`, fill: on ? "#fef08a" : "#ffffff", stroke: col, "stroke-width": 1.75 }, g);
-        tagTxt(cx - 22, cy - 8, tag || "-H1");
-      }
-      // 12. 3-Phase / 1-Phase Motor (per user image 3: M 3~ circle with U V W leads)
       else if (c.type === "motor_3p" || c.type === "motor_3p_sd" || c.type === "pump_1p") {
-        const cy = h / 2 + 6, r = Math.min(w, h) * 0.28;
-        circ(w / 2, cy, r, on ? "#16a34a" : S, on ? "#dcfce7" : "#ffffff", 1.85);
-        txt(w / 2, cy - 1, "M", 10.5, on ? "#15803d" : S, "middle", 800);
-        txt(w / 2, cy + 10.5, c.type === "pump_1p" ? "1~" : "3~", 9.0, on ? "#15803d" : S, "middle", 800);
-        (def.terms || []).forEach(t => {
-          ln(t.x, t.y, t.x, cy - (t.y < cy ? r : -r), on ? "#16a34a" : S, 1.4);
-        });
-        tagTxt(w / 2 - r - 6, cy + 4, "-" + (tag || "M1"));
+        const cx = w / 2, cy = h / 2 + 4, r = Math.min(w, h) * 0.3, col = fault ? BAD : running ? ACT : INK;
+        def.terms.forEach(t => { const isE = t.id === "E"; const tc = isE ? ACT : col; if (isE) { ln(t.x, t.y, t.x, 26, tc, 1.6); gnd(t.x, 26, tc); } else { const top = t.y < cy, ax = Math.max(cx - r * 0.75, Math.min(cx + r * 0.75, t.x)), ey = cy + (top ? -1 : 1) * Math.sqrt(Math.max(0, r * r - (ax - cx) ** 2)); pl(ax === t.x ? [[t.x, t.y], [ax, ey]] : [[t.x, t.y], [t.x, ey + (top ? -8 : 8)], [ax, ey]], tc, 1.7); } });
+        ci(cx, cy, r, col, running ? "#dcfce7" : "#fff", 2);
+        tx(cx, cy - 1, "M", 14, col); tx(cx, cy + 13, c.type === "pump_1p" ? "1~" : "3~", 10, col);
+        if (running) { const a = el("g", {}, g); const arc = el("path", { d: `M ${cx - r + 5} ${cy} A ${r - 5} ${r - 5} 0 0 1 ${cx} ${cy - r + 5}`, fill: "none", stroke: ACT, "stroke-width": 2.2, "stroke-linecap": "round" }, a); const an = document.createElementNS(SVG_NS, "animateTransform"); an.setAttribute("attributeName", "transform"); an.setAttribute("type", "rotate"); an.setAttribute("from", `0 ${cx} ${cy}`); an.setAttribute("to", `${mode === "rev" ? -360 : 360} ${cx} ${cy}`); an.setAttribute("dur", mode === "delta" ? "0.5s" : "0.9s"); an.setAttribute("repeatCount", "indefinite"); a.appendChild(an); }
+        if (live) tx(w - 8, h - 28, ({ fwd: "RUN \u25B6", rev: "RUN \u25C0", star: "STAR \u2605", delta: "DELTA \u25B3", short: "SHORT!", single: "1-PHASE!" })[mode] || "OFF", 7.5, fault ? BAD : running ? ACT : MUT, "end");
+        tg(cx - r - 4, cy + 4, "-" + (tag || "M1"));
       }
-      // 13. Pilot Light / Bulb (per user image 2 & 5: circle with X cross)
       else if (c.type === "lamp" || c.type === "led_bulb" || c.type === "incan_bulb") {
-        const cx = w / 2, cy = h / 2, r = 15;
-        circ(cx, cy, r, on ? "#ca8a04" : S, on ? "#fef08a" : "#ffffff", 1.8);
-        ln(cx - 10.5, cy - 10.5, cx + 10.5, cy + 10.5, on ? "#ca8a04" : S, 1.45);
-        ln(cx + 10.5, cy - 10.5, cx - 10.5, cy + 10.5, on ? "#ca8a04" : S, 1.45);
-        (def.terms || []).forEach(t => ln(t.x, t.y, cx, cy + (t.y > cy ? r : -r), S, 1.4));
-        tagTxt(cx - r - 4, cy + 4, "-" + (tag || "H1"));
+        const lc = c.type === "lamp" ? (LAMP_MAP[c.color || "green"] || LAMP_MAP.green).on : "#fde047";
+        const lit = live && !!st.on, col = lit ? "#ca8a04" : INK, cx = w / 2, cy = c.type === "lamp" ? 40 : h / 2 + 4, r = 16;
+        def.terms.forEach(t => ln(t.x, t.y, t.x, t.y < cy ? cy - 6 : cy + 6, INK, 1.7));
+        pl(def.terms.map(t => [t.x, t.y < cy ? cy - 6 : cy + 6]), INK, 0);
+        def.terms.forEach(t => ln(t.x, t.y < cy ? cy - 6 : cy + 6, cx + (t.x < cx ? -r * .6 : r * .6), cy + (t.y < cy ? -r * .75 : r * .75), INK, 1.7));
+        ci(cx, cy, r, col, lit ? lc : "#fff", 2); ln(cx - 11, cy - 11, cx + 11, cy + 11, col, 1.6); ln(cx + 11, cy - 11, cx - 11, cy + 11, col, 1.6);
+        if (lit) ci(cx, cy, r + 5, lc, "none", 1.2).setAttribute("opacity", "0.5");
+        tg(cx - r - 3, cy + 3, "-" + (tag || "H1"));
       }
-      // 14. DC / AC Surge Protector (SPD)
-      else if (c.type === "spd_dc" || c.type === "spd_ac") {
-        const p1 = c.type === "spd_dc" ? "P" : "L", p2 = c.type === "spd_dc" ? "M" : "N";
-        ln(tX(p1), tY(p1), tX(p1), 40, S);
-        ln(tX(p2), tY(p2), tX(p2), 40, S);
-        bx(18, 40, w - 36, 30, S, "#ffffff", 1.65);
-        el("polyline", { points: `${w/2-5},45 ${w/2+2},55 ${w/2-2},55 ${w/2+4},65`, fill: "none", stroke: "#dc2626", "stroke-width": 1.6 }, g);
-        ln(tX("E"), 70, tX("E"), tY("E"), "#16a34a", 1.6);
-        tagTxt(15, 58, c.type === "spd_dc" ? "-Fdc" : "-Fac");
+      else if (c.type === "tube_light") {
+        const lit = live && !!st.on, col = lit ? "#ca8a04" : INK;
+        ln(40, 10, 40, 36, INK, 1.7); ln(100, 10, 100, 36, INK, 1.7); ln(160, 10, 160, 30, ACT, 1.6); gnd(160, 30);
+        rc(30, 36, 80, 18, col, lit ? "#fef9c3" : "#fff", 2, 2); ln(30, 45, 110, 45, col, 1.6); tn(44, 26, "L"); tn(104, 26, "N"); tn(164, 26, "PE");
+        tg(26, 49, "-" + (tag || "E1"));
       }
-      // Fallback for inverter / PV / battery / etc.
+      else if (c.type === "sw_1way" || c.type === "sw_bell" || c.type === "sw_2way" || c.type === "sw_multi" || c.type === "sw_2g" || c.type === "fan_reg") {
+        if (c.type === "sw_2g") { [["C1", "S1", "on1"], ["C2", "S2", "on2"]].forEach(([a, b, k]) => { const x = T(a).x, cl = !!st[k], col = cl && live ? ACT : INK; ln(x, 10, x, 34, col); ln(x, 70, x, 100, col); swc(x, 34, 70, cl, col); tn(x + 5, 26, a); tn(x + 5, 92, b); }); tg(24, 56, "-" + (tag || "S1")); }
+        else if (c.type === "sw_1way") { const cl = !!st.on, col = cl && live ? ACT : INK; ln(40, 10, 40, 34, col); ln(40, 70, 40, 100, col); swc(40, 34, 70, cl, col); tn(46, 26, "COM"); tn(46, 92, "L1"); tg(28, 56, "-" + (tag || "S1")); }
+        else if (c.type === "sw_bell") { const pr = !!st.pressed, col = pr ? ACT : INK; ln(40, 10, 40, 34, col); ln(40, 70, 40, 100, col); swc(40, 34, 70, pr, col); ln(52, 56, 66, 56, MUT, 1, "2 2"); ci(66, 48, 4, INK, "none", 1.4); el("path", { d: "M 59 66 L 61 54 Q 66 49 71 54 L 73 66 Z", fill: pr ? "#fef08a" : "#fff", stroke: INK, "stroke-width": 1.4 }, g); tg(28, 56, "-" + (tag || "SB")); }
+        else if (c.type === "sw_2way") { const w2 = st.way === 2, col = ACT; ln(55, 10, 55, 36, INK, 1.7); dot(55, 36); ln(30, 100, 30, 76, INK, 1.7); ln(80, 100, 80, 76, INK, 1.7); dot(30, 74); dot(80, 74); halo(55, 36, w2 ? 80 : 30, 74); ln(55, 36, w2 ? 80 : 30, 74, live ? col : INK, 2.2); tn(61, 26, "COM"); tn(36, 96, "L1"); tn(86, 96, "L2"); tg(40, 56, "-" + (tag || "S2")); }
+        else if (c.type === "sw_multi") { const cr = !!st.cross; ln(30, 10, 30, 34, INK, 1.7); ln(90, 10, 90, 34, INK, 1.7); ln(30, 76, 30, 100, INK, 1.7); ln(90, 76, 90, 100, INK, 1.7); dot(30, 34); dot(90, 34); dot(30, 76); dot(90, 76); if (cr) { ln(30, 34, 90, 76, ACT, 2); ln(90, 34, 30, 76, ACT, 2); } else { ln(30, 34, 30, 76, INK, 2); ln(90, 34, 90, 76, INK, 2); } tx(60, 58, cr ? "\u2716" : "\u2551\u2551", 7, MUT); tg(26, 58, "-" + (tag || "S3")); }
+        else { const sp = Math.max(0, Math.min(5, st.step || 0)); ln(50, 10, 50, 34, INK, 1.7); ln(50, 76, 50, 100, INK, 1.7); rc(36, 34, 28, 42, INK, "#fff", 1.8, 2); ln(30, 70, 70, 40, INK, 1.6); arrow(70, 40, "r"); for (let i = 0; i < 5; i++) rc(18 + i * 13, 84 - 2, 8, 6, i < sp ? ACT : "#cbd5e1", i < sp ? ACT : "#e2e8f0", 0.6, 1); tx(50, 98 - 22, sp ? "STEP " + sp : "OFF", 7, sp ? ACT : MUT); tg(32, 58, "-" + (tag || "R1")); }
+      }
+      else if (c.type === "ceiling_fan" || c.type === "exhaust_fan") {
+        const run = live && !!st.on, col = run ? ACT : INK, cx = w / 2, cy = h / 2 + 8, r = 28;
+        def.terms.forEach(t => { if (t.id === "E") { ln(t.x, t.y, t.x, 28, ACT, 1.6); gnd(t.x, 28); } else ln(t.x, t.y, t.x, 40, INK, 1.7); tn(t.x + 4, 24, t.label); });
+        ci(cx, cy, r, col, run ? "#dcfce7" : "#fff", 2); tx(cx, cy + 5, "M", 14, col);
+        if (run) { const a = el("g", {}, g); [0, 120, 240].forEach(d => el("path", { d: `M ${cx} ${cy} L ${cx + 22} ${cy - 4} L ${cx + 22} ${cy + 4} Z`, fill: ACT, opacity: 0.45, transform: `rotate(${d} ${cx} ${cy})` }, a)); const an = document.createElementNS(SVG_NS, "animateTransform"); an.setAttribute("attributeName", "transform"); an.setAttribute("type", "rotate"); an.setAttribute("from", `0 ${cx} ${cy}`); an.setAttribute("to", `360 ${cx} ${cy}`); an.setAttribute("dur", "0.7s"); an.setAttribute("repeatCount", "indefinite"); a.appendChild(an); }
+        tg(cx - r - 3, cy + 4, "-" + (tag || "M1"));
+      }
+      else if (c.type === "call_bell") {
+        const rg = live && !!st.on, col = rg ? "#ca8a04" : INK, cx = w / 2, cy = 66;
+        ln(40, 10, 40, cy, col, 1.7); ln(90, 10, 90, cy, col, 1.7); ln(40, cy, cx - 22, cy, col, 1.7); ln(90, cy, cx + 22, cy, col, 1.7);
+        el("path", { d: `M ${cx - 24} ${cy} A 24 24 0 0 1 ${cx + 24} ${cy} Z`, fill: rg ? "#fef08a" : "#fff", stroke: col, "stroke-width": 2 }, g); ln(cx - 24, cy, cx + 24, cy, col, 2.6);
+        if (rg) { el("path", { d: "M 18 52 Q 12 62 18 72 M 112 52 Q 118 62 112 72", fill: "none", stroke: "#ca8a04", "stroke-width": 2 }, g); }
+        tn(46, 24, "L"); tn(96, 24, "N"); tg(cx - 28, cy - 4, "-" + (tag || "H2"));
+      }
+      else if (c.type === "socket_5p") {
+        const pw = live && !!st.powered, col = pw ? ACT : INK, sc = !!st.on;
+        ln(30, 10, 30, 64, col, 1.7); ln(60, 10, 60, 64, INK, 1.7); ln(90, 10, 90, 38, ACT, 1.6); gnd(90, 38);
+        el("path", { d: "M 26 64 A 36 36 0 0 0 94 64", fill: "none", stroke: col, "stroke-width": 2.2 }, g); ln(26, 64, 94, 64, col, 2.2);
+        if (st.plugged) { rc(48, 70, 24, 12, ACT, "#dcfce7", 1.4, 2); tx(60, 79, "PLUG", 6.5, ACT); } else tx(60, 80, "SOCKET", 6.5, MUT);
+        rc(98, 66, 16, 10, sc ? ACT : MUT, sc ? "#dcfce7" : "#fff", 1.3, 2); tx(106, 74, sc ? "ON" : "OFF", 5.5, sc ? ACT : MUT);
+        tg(24, 56, "-" + (tag || "X1"));
+      }
+      else if (/^spd_/.test(c.type)) {
+        const dc = c.type === "spd_dc", p = dc ? "P" : "L", m = dc ? "M" : "N";
+        ln(T(p).x, 10, T(p).x, 38, INK, 1.7); ln(T(m).x, 10, T(m).x, 38, INK, 1.7); rc(14, 38, w - 28, 32, INK, "#fff", 1.8, 2);
+        pl([[w / 2 - 6, 44], [w / 2 + 3, 56], [w / 2 - 3, 56], [w / 2 + 5, 68]], BAD, 1.8); ln(50, 70, 50, 100, ACT, 1.7); tn(T(p).x + 4, 26, p); tn(T(m).x + 4, 26, m); tn(56, 92, "PE"); tg(12, 58, dc ? "-F3" : "-F4");
+      }
+      else if (c.type === "battery") {
+        ln(40, 10, 40, 34, INK, 1.7); ln(100, 10, 100, 34, INK, 1.7); ln(40, 34, 40, 44, INK, 1.7); ln(100, 34, 100, 44, INK, 1.7);
+        [[44, 20, "#16a34a"], [58, 12, INK], [72, 20, INK], [86, 12, INK]].forEach(([x, hh]) => ln(x, 62 - hh / 2 - 6, x, 62 + hh / 2 - 6, INK, hh > 15 ? 2.4 : 3.6));
+        ln(40, 44, 44, 44, INK, 1.7); tx(w / 2, 84, "DC 48 V", 8, MUT); tn(46, 24, "+"); tn(106, 24, "\u2212"); tg(30, 60, "-" + (tag || "GB1"));
+      }
+      else if (c.type === "pv_array") {
+        rc(34, 12, 92, 56, INK, "#fff", 1.8, 2); ln(34, 68, 126, 12, INK, 1.4); tx(60, 36, "PV", 9, INK); [0, 1].forEach(i => { ln(52 + i * 14, 4, 46 + i * 14, 12, "#f59e0b", 1.6); }); tx(106, 62, "\u2301", 9, MUT);
+        ln(50, 68, 50, 90, BAD, 1.7); ln(110, 68, 110, 90, INK, 1.7); tn(54, 82, "+"); tn(114, 82, "\u2212"); tg(30, 40, "-" + (tag || "G1"));
+      }
+      else if (c.type === "inverter" || c.type === "hybrid_inv" || c.type === "net_meter" || c.type === "dc_load") {
+        const nm = c.type === "net_meter", ld = c.type === "dc_load";
+        def.terms.forEach(t => { const top = t.y < h / 2; ln(t.x, t.y, t.x, top ? 36 : h - 36, t.id === "E" ? ACT : INK, 1.7); tn(t.x + 4, top ? 26 : h - 18, t.id === "E" ? "PE" : t.label); });
+        if (ld) { rc(24, 20, 52, 38, INK, "#fff", 1.8, 2); tx(50, 44, "R", 12, INK); }
+        else { rc(18, 36, w - 36, h - 72, INK, "#fff", 1.8, 4); if (nm) tx(w / 2, h / 2 + 5, "kWh", 11, INK); else { ln(24, h - 40, w - 24, 40, INK, 1.4); tx(w * 0.3, 60, "=", 12, INK); tx(w * 0.7, h - 44, "\u223C", 12, INK); } }
+        tx(w / 2, ld ? 74 : h - 8, ld ? "DC LOAD" : nm ? "ENERGY METER" : c.type === "hybrid_inv" ? "HYBRID INV" : "INVERTER", 6.8, MUT);
+      }
       else {
-        bx(16, 20, w - 32, h - 40, on ? "#16a34a" : S, on ? "#f0fdf4" : "#ffffff", 1.65);
-        txt(w / 2, h / 2 + 2, tag || (def ? def.name.split(" ")[0].toUpperCase() : c.type.toUpperCase()), 7.8, on ? "#15803d" : S);
-        (def.terms || []).forEach(t => {
-          const px = Math.max(16, Math.min(w - 16, t.x));
-          const py = Math.max(20, Math.min(h - 20, t.y));
-          ln(t.x, t.y, px, py, S, 1.3);
-        });
+        rc(16, 20, w - 32, h - 40, INK, "#fff", 1.8, 3); tx(w / 2, h / 2 + 3, tag || def.name.split(" ")[0], 8, INK);
+        def.terms.forEach(t => ln(t.x, t.y, Math.max(16, Math.min(w - 16, t.x)), Math.max(20, Math.min(h - 20, t.y)), INK, 1.5));
       }
     }
 
+    // Live-mode touch handlers for symbol view (same actions as the realistic view).
+    function bindSymbolInteraction(c, g) {
+      if (state.appMode !== "live") return;
+      const def = defOf(c); if (!def) return;
+      const w = def.w, h = def.h, st = c.state || (c.state = {});
+      const zone = (x, y, zw, zh, fn, push) => {
+        const r = el("rect", { x, y, width: zw, height: zh, rx: 6, fill: "rgba(14,165,233,0.001)", style: "cursor:pointer;touch-action:none" }, g);
+        if (push) bindPushButton(r, c);
+        else r.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fn(); solveCircuit(0); render(); });
+        return r;
+      };
+      const t = c.type;
+      if (/^mcb_(sp|dp|3p|rcd|dc)$/.test(t)) zone(8, 24, w - 16, 62, () => { st.on = !st.on; if (st.on) st._trip = false; });
+      else if (t === "olr") zone(24, 36, 132, 40, () => { st.tripped = !st.tripped; });
+      else if (t === "pb_on" || t === "pb_off") zone(20, 24, 50, 44, null, true);
+      else if (t === "sw_bell") zone(14, 26, 56, 50, null, true);
+      else if (t === "selector") zone(46, 6, 48, 44, () => { const o = ["AUTO", "OFF", "MAN"]; st.pos = o[(o.indexOf(st.pos) + 1) % 3]; });
+      else if (t === "sw_1way") zone(14, 26, 52, 50, () => { st.on = !st.on; });
+      else if (t === "sw_2way") zone(18, 28, 76, 50, () => { st.way = st.way === 2 ? 1 : 2; });
+      else if (t === "sw_multi") zone(18, 28, 84, 52, () => { st.cross = !st.cross; });
+      else if (t === "sw_2g") { zone(8, 26, 54, 50, () => { st.on1 = !st.on1; }); zone(64, 26, 54, 50, () => { st.on2 = !st.on2; }); }
+      else if (t === "fan_reg") zone(24, 30, 52, 48, () => { st.step = ((st.step || 0) + 1) % 6; });
+      else if (t === "socket_5p") { zone(14, 50, 76, 54, () => { st.plugged = !st.plugged; if (!st.watts) st.watts = 500; }); zone(94, 38, 22, 28, () => { st.on = !st.on; }); }
+    }
+
     function drawComponentBody(c, g) {
-      if (state.viewMode === "symbol") { drawComponentSymbol(c, g); return; }
+      if (state.viewMode === "symbol") { drawComponentSymbol(c, g); bindSymbolInteraction(c, g); return; }
       const live = state.appMode === "live";
       const st = c.state || {};
       const tag = c.tag || "";
@@ -4730,6 +4792,7 @@
     }
 
     function render() {
+      ensureLayout();
       svg.setAttribute("viewBox", `${state.viewBox.x} ${state.viewBox.y} ${state.viewBox.w} ${state.viewBox.h}`);
       svg.classList.toggle("wire-mode", state.appMode === "edit");
       svg.classList.toggle("symbol-mode", state.viewMode === "symbol");
@@ -4819,7 +4882,7 @@
 
       // 2. Render components (ENTIRE bounding box is drag handle in Edit mode!)
       state.components.forEach(c => {
-        const def = COMP_DEFS[c.type];
+        const def = defOf(c);
         const cg = el("g", { transform: compTf(c), style: state.appMode === "edit" ? "cursor:grab;touch-action:none" : "" }, componentsLayer);
         drawComponentBody(c, cg);
 
@@ -4845,22 +4908,35 @@
         def.terms.forEach(t => {
           const isStart = state.draftWire && state.draftWire.from.compId === c.id && state.draftWire.from.termId === t.id;
           const tg = el("g", { class: `term-group ${isStart ? "selected" : ""}`, transform: `translate(${t.x},${t.y})` }, cg);
-          el("circle", { class: "term-ring", cx: 0, cy: 0, r: 11, fill: "rgba(56,189,248,0.22)", stroke: "#38bdf8", "stroke-width": 1.8 }, tg);
+          el("circle", { class: "term-ring", cx: 0, cy: 0, r: state.viewMode === "symbol" ? 6.5 : 11, fill: "rgba(56,189,248,0.22)", stroke: "#38bdf8", "stroke-width": state.viewMode === "symbol" ? 1.2 : 1.8 }, tg);
           const standardTerminalColor = standardColorForTerminal(c.id, t.id);
           const terminalRingColor = standardTerminalColor === EURO_WIRE_COLORS.PE ? "#15803d" : (standardTerminalColor || t.ring || "#334155");
+          if (state.viewMode === "symbol") {
+            el("circle", { cx: 0, cy: 0, r: 2.6, fill: "#ffffff", stroke: terminalRingColor, "stroke-width": 1.4 }, tg);
+          } else {
           el("circle", { cx: 0, cy: 0, r: 8.1, fill: "#0f172a" }, tg);
           el("circle", { cx: 0, cy: 0, r: 7.0, fill: "#334155", stroke: terminalRingColor, "stroke-width": 1.8 }, tg);
           el("circle", { cx: 0, cy: 0, r: 5.1, fill: "url(#gChrome)", stroke: "#0f172a", "stroke-width": 0.9 }, tg);
           el("path", { d: "M-2.7 -2.7L2.7 2.7M-2.7 2.7L2.7 -2.7", stroke: "#0f172a", "stroke-width": 1.35, "stroke-linecap": "round", fill: "none" }, tg);
+          }
 
           let lx = 0, ly = 0, anchor = "middle";
-          if (t.dir === "up") ly = 13;
+          const symM = state.viewMode === "symbol";
+          if (symM) {
+            const nearR = t.x > def.w - 34;
+            if (t.dir === "up") { lx = nearR ? -9 : 9; ly = 4; anchor = nearR ? "end" : "start"; }
+            else if (t.dir === "down") { lx = nearR ? -9 : 9; ly = 3; anchor = nearR ? "end" : "start"; }
+            else if (t.dir === "left") { lx = 10; ly = -5; anchor = "start"; }
+            else { lx = -10; ly = -5; anchor = "end"; }
+          } else if (t.dir === "up") ly = 13;
           else if (t.dir === "down") ly = -9;
           else if (t.dir === "left") { lx = 9; ly = 2.8; anchor = "start"; }
           else if (t.dir === "right") { lx = -9; ly = 2.8; anchor = "end"; }
-          el("text", { x: lx, y: ly, "text-anchor": anchor, fill: "#0f172a", "font-size": 7, "font-weight": 900 }, tg).textContent = t.label;
+          const lbl = el("text", { x: lx, y: ly, "text-anchor": anchor, fill: "#0f172a", "font-size": symM ? 7.5 : 7, "font-weight": 900 }, tg);
+          lbl.textContent = t.label;
+          if (symM) { lbl.setAttribute("stroke", "#ffffff"); lbl.setAttribute("stroke-width", "2.4"); lbl.setAttribute("paint-order", "stroke"); }
 
-          const hit = el("circle", { class: "term-hit", cx: 0, cy: 0, r: 19, fill: "transparent" }, tg);
+          const hit = el("circle", { class: "term-hit", cx: 0, cy: 0, r: 19, fill: "transparent", "pointer-events": state.appMode === "live" ? "none" : "all" }, tg);
           hit.addEventListener("pointerdown", e => {
             if (state.appMode !== "edit") return;
             e.stopPropagation();
@@ -4892,7 +4968,7 @@
       if (state.appMode === "edit" && state.selectedCompId) {
         const c = state.components.find(x => x.id === state.selectedCompId);
         if (c) {
-          const def = COMP_DEFS[c.type], bb = compBounds(c);
+          const def = defOf(c), bb = compBounds(c);
           el("rect", {
             x: bb.x - 4, y: bb.y - 4, width: bb.w + 8, height: bb.h + 8,
             rx: 11, fill: "none", stroke: "#0284c7", "stroke-width": 2.2, "stroke-dasharray": "6 4", "pointer-events": "none"
@@ -6327,6 +6403,7 @@
       try { localStorage.setItem("aritrico_view_mode", state.viewMode); } catch(e) {}
       updateViewModeUI();
       render();
+      try { fitView(); } catch (e) {}
       toast(state.viewMode === "symbol" ? L("Symbol Mode (IEC Schematic)", "Modalità Simboli (IEC)") : L("Realistic Mode (3D)", "Modalità Realistica (3D)"));
     }
 
@@ -6366,6 +6443,7 @@
         id, type, ...(defTag ? { tag: defTag } : {}),
         x: snap(state.viewBox.x + state.viewBox.w / 2 - def.w / 2),
         y: snap(state.viewBox.y + state.viewBox.h / 2 - def.h / 2),
+        lm: state.viewMode,
         color: type === "led_bulb" || type === "tube_light" ? "white" : lampColor,
         state: {
           on: type.startsWith("mcb"),
@@ -6428,7 +6506,7 @@
       } else {
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         state.components.forEach(c => {
-          const d = COMP_DEFS[c.type];
+          const d = defOf(c);
           minX = Math.min(minX, c.x); minY = Math.min(minY, c.y);
           maxX = Math.max(maxX, c.x + d.w); maxY = Math.max(maxY, c.y + d.h);
         });
