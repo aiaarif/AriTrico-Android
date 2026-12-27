@@ -6,7 +6,7 @@
   <title>Arif Elettrico</title>
   <meta name="application-name" content="AriTrico" />
   <meta name="apple-mobile-web-app-title" content="AriTrico" />
-  <meta name="app-version" content="12.6" />
+  <meta name="app-version" content="12.7" />
   <meta name="description" content="AriTrico — Learn • Design • Simulate. Electrical learning, circuit design and simulation." />
   <style>
     :root {
@@ -1679,7 +1679,7 @@
             <div class="drawer-sub" id="drawerSub">Learn • Design • Simulate</div>
           </div>
         </div>
-        <div class="drawer-badge" id="drawerStdBadge">v12.6 • BD · 220/415V</div>
+        <div class="drawer-badge" id="drawerStdBadge">v12.7 • BD · 220/415V</div>
       </div>
 
       <div class="drawer-nav">
@@ -1738,7 +1738,7 @@
         <button class="drawer-item about-bottom" onclick="openAboutPage()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span id="mnAbout">About</span>
-          <span class="drawer-meta" id="mnAboutVer">v12.6</span>
+          <span class="drawer-meta" id="mnAboutVer">v12.7</span>
         </button>
         <button class="drawer-item guide-bottom" onclick="goHome()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -3584,7 +3584,7 @@
       const live = state.appMode === "live";
       const on = live && !!(st.energized || st.on || st.run || st.running || st.pressed);
       const S = "#111827";
-      const TAG_COL = "#7e22ce"; // Classic purple IEC schematic tag color (like Simurelay)
+      const TAG_COL = "#7e22ce";
       const A = on ? "#16a34a" : S;
       const tag = (c.tag || "").trim();
       const tX = (id) => { const t = def && def.terms.find(x => x.id === id); return t ? t.x : w / 2; };
@@ -3597,6 +3597,9 @@
       const bx = (x, y, rw, rh, col = S, fill = "#ffffff", sw = 1.65, rx = 0) => {
         el("rect", { x, y, width: rw, height: rh, rx, fill, stroke: col, "stroke-width": sw }, g);
       };
+      const circ = (cx, cy, r, col = S, fill = "#ffffff", sw = 1.65) => {
+        el("circle", { cx, cy, r, fill, stroke: col, "stroke-width": sw }, g);
+      };
       const txt = (x, y, s, sz = 7.5, col = S, anchor = "middle", wt = 800) => {
         el("text", { x, y, "text-anchor": anchor, fill: col, "font-size": sz, "font-weight": wt, "font-family": "sans-serif" }, g).textContent = s;
       };
@@ -3607,56 +3610,60 @@
         el("text", { x: side === "right" ? x + 5 : x - 5, y, "text-anchor": side === "right" ? "start" : "end", fill: TAG_COL, "font-size": 5.6, "font-weight": 700, "font-family": "sans-serif" }, g).textContent = s;
       };
 
-      // Clean open-air IEC symbol — NO outer box!
-
+      // 1. Supply L1 / L2 / L3 / N
       if (c.type === "supply_1p" || c.type === "supply_3p") {
         (def.terms || []).forEach(t => {
-          el("circle", { cx: t.x, cy: t.y + 12, r: 9.5, fill: "#ffffff", stroke: S, "stroke-width": 1.6 }, g);
+          circ(t.x, t.y + 12, 9.5, S, "#ffffff", 1.6);
           txt(t.x, t.y + 14.8, t.label || t.id, 6.8, S, "middle", 800);
           ln(t.x, t.y, t.x, t.y + 2.5, S, 1.4);
         });
       }
+      // 2. MCB / RCD / DC MCB (per user image 1: X cross + thermal flag + dashed link)
       else if (c.type === "mcb_sp" || c.type === "mcb_dp" || c.type === "mcb_3p" || c.type === "mcb_rcd" || c.type === "mcb_dc") {
         const pairs = c.type === "mcb_sp" ? [["IN", "OUT"]] :
                       c.type === "mcb_3p" ? [["L1", "T1"], ["L2", "T2"], ["L3", "T3"]] :
                       c.type === "mcb_dc" ? [["P_IN", "P_OUT"], ["M_IN", "M_OUT"]] :
                       [["L_IN", "L_OUT"], ["N_IN", "N_OUT"]];
+        const col = st.on ? "#16a34a" : S;
         pairs.forEach(([a, b], idx) => {
           const x = tX(a);
-          const col = st.on ? "#16a34a" : S;
           ln(x, tY(a), x, 36, col);
           ln(x, 74, x, tY(b), col);
           // Breaker X cross
-          ln(x - 3.2, 32.8, x + 3.2, 39.2, col, 1.35);
-          ln(x + 3.2, 32.8, x - 3.2, 39.2, col, 1.35);
+          ln(x - 3.5, 32.5, x + 3.5, 39.5, col, 1.4);
+          ln(x + 3.5, 32.5, x - 3.5, 39.5, col, 1.4);
           // Moving blade
           ln(x, 74, st.on ? x : x - 11, 38, col, 1.85);
           termNum(x, 23, String(idx * 2 + 1), "left");
           termNum(x, 89, String(idx * 2 + 2), "left");
         });
         if (pairs.length > 1) {
-          ln(tX(pairs[0][0]) - 6, 56, tX(pairs[pairs.length - 1][0]) - 6, 56, S, 1.1, "3 2.5");
+          ln(tX(pairs[0][0]) - 6, 56, tX(pairs[pairs.length - 1][0]) - 6, 56, S, 1.15, "3 2.5");
         }
-        tagTxt(tX(pairs[0][0]) - 14, 58, tag || (c.type === "mcb_rcd" ? "-Q1" : "-F1"));
+        // Small thermal trip flag on first pole blade
+        const fx = tX(pairs[0][0]) - 7;
+        bx(fx - 2.5, 50, 5, 7, col, col, 0.8);
+        tagTxt(tX(pairs[0][0]) - 15, 58, tag || (c.type === "mcb_rcd" ? "-Q1" : "-F1"));
       }
+      // 3. Magnetic Contactor (per user image 1: half-circle arc contacts + angled blade + dashed link)
       else if (c.type === "contactor") {
-        // IEC 3-pole main power contacts (-KM1) + optional dashed mechanical link
         const poles = [["L1", "T1", "1", "2"], ["L2", "T2", "3", "4"], ["L3", "T3", "5", "6"]];
         const col = on ? "#16a34a" : S;
         poles.forEach(([a, b, n1, n2]) => {
           const x = tX(a);
           ln(x, tY(a), x, 36, col);
           ln(x, 74, x, tY(b), col);
-          el("circle", { cx: x, cy: 36, r: 1.9, fill: "#fff", stroke: col, "stroke-width": 1.3 }, g);
-          ln(x, 74, on ? x : x - 10, 38, col, 1.85);
+          // Half-circle arc contact
+          el("path", { d: `M ${x} 36 A 4.2 4.2 0 0 1 ${x} 44`, fill: "none", stroke: col, "stroke-width": 1.45 }, g);
+          ln(x, 74, on ? x : x - 10, 39, col, 1.85);
           termNum(x, 24, n1, "left");
           termNum(x, 88, n2, "left");
         });
         ln(tX("L1") - 8, 56, tX("L3") - 5, 56, S, 1.1, "3 2.5");
         tagTxt(tX("L1") - 12, 59, "-" + (tag || "KM1"));
       }
+      // 4. OLR Overload Relay (per user image 1: 3-pole U-shaped bimetal heaters inside rectangle)
       else if (c.type === "olr") {
-        // IEC Thermal Overload Relay (-F2): 3-pole U-shaped bimetal heater elements inside rectangle
         const poles = [["L1", "T1"], ["L2", "T2"], ["L3", "T3"]];
         const x1 = tX("L1") - 12, x2 = tX("L3") + 12;
         bx(x1, 44, x2 - x1, 22, S, "none", 1.35);
@@ -3668,9 +3675,8 @@
         });
         tagTxt(x1 - 4, 58, "-" + (tag || "F2"));
       }
+      // 5. Coil / Relay / Timer
       else if (c.type === "coil_km" || c.type === "relay" || c.type === "timer") {
-        // IEC Relay / Contactor Coil: clean vertical rectangle A1-A2
-        const x = 40;
         const a1 = tY("A1") !== h / 2 ? tY("A1") : 10;
         const a2 = tY("A2") !== h / 2 ? tY("A2") : h - 10;
         ln(tX("A1"), a1, tX("A1"), 33, A);
@@ -3685,6 +3691,7 @@
           ln(tX("A1") - 6, 41, tX("A1") - 14, 49, A, 1.2);
         }
       }
+      // 6. Auxiliary NO / NC Contacts
       else if (c.type === "aux_no" || c.type === "aux_nc") {
         const isNO = c.type === "aux_no";
         const closed = isNO ? on : !on;
@@ -3697,8 +3704,8 @@
         termNum(40, 72, t2, "right");
         tagTxt(24, 48, "-" + (tag || "KM1"));
       }
+      // 7. Pushbuttons ON (NO) / OFF (NC) (per user image 4: T-bar actuator)
       else if (c.type === "pb_on" || c.type === "pb_off") {
-        // IEC Pushbutton with dashed horizontal actuator line and E-cap
         const isNO = c.type === "pb_on";
         const closed = isNO ? !!st.pressed : !st.pressed;
         const t1 = isNO ? "3" : "1", t2 = isNO ? "4" : "2";
@@ -3706,34 +3713,86 @@
         const col = closed ? "#16a34a" : S;
         ln(x, tY(t1), x, 30, col);
         ln(x, 56, x, tY(t2), col);
-        ln(x, 56, closed ? x : (isNO ? x - 11 : x + 9), 31, col, 1.85);
-        // Actuator dashed link + flat cap
-        ln(x - 19, 43, x - 5, 43, S, 1.1, "2 2");
-        ln(x - 22, 36, x - 19, 36, S, 1.4);
-        ln(x - 22, 36, x - 22, 50, isNO ? "#16a34a" : "#dc2626", 1.9);
-        ln(x - 22, 50, x - 19, 50, S, 1.4);
-        termNum(x, 22, isNO ? "13" : "11", "right");
+        circ(x, 30, 2.5, col, "#ffffff", 1.4);
+        circ(x, 56, 2.5, col, "#ffffff", 1.4);
+        // Horizontal T-bar bridge
+        const bxPos = closed ? x : (isNO ? x - 6 : x + 4);
+        ln(bxPos, 28, bxPos, 58, col, 2.0);
+        ln(bxPos, 43, bxPos - 10, 43, isNO ? "#16a34a" : "#dc2626", 2.0);
+        termNum(x, 21, isNO ? "13" : "11", "right");
         termNum(x, 70, isNO ? "14" : "12", "right");
-        tagTxt(x - 26, 46, isNO ? "-S1" : "-S2");
+        tagTxt(x - 16, 46, isNO ? "-S1" : "-S2");
       }
+      // 8. 1-Way Switch (per user image 5: two circle terminals + diagonal blade)
+      else if (c.type === "sw_1way") {
+        const col = st.on ? "#16a34a" : S;
+        const y1 = 26, y2 = 64, x = w / 2;
+        ln(x, tY("COM") !== h/2 ? tY("COM") : 10, x, y1, col);
+        ln(x, y2, x, tY("L1") !== h/2 ? tY("L1") : h - 10, col);
+        circ(x, y1, 3.2, col, "#ffffff", 1.5);
+        circ(x, y2, 3.2, col, "#ffffff", 1.5);
+        ln(x, y1, st.on ? x : x + 13, st.on ? y2 : y2 - 6, col, 2.0);
+        tagTxt(x - 10, 48, tag || "-S1");
+      }
+      // 9. 2-Way Switch (per user image 5: SPDT 1 common to 2 throws)
+      else if (c.type === "sw_2way") {
+        const col = st.on ? "#16a34a" : S;
+        const cx = w / 2;
+        ln(cx, 12, cx, 28, col);
+        circ(cx, 28, 3.2, col, "#ffffff", 1.5);
+        circ(cx - 14, 64, 3.2, S, "#ffffff", 1.5);
+        circ(cx + 14, 64, 3.2, S, "#ffffff", 1.5);
+        ln(cx, 28, st.on ? cx + 14 : cx - 14, 64, col, 2.0);
+        tagTxt(cx - 18, 48, tag || "-S2");
+      }
+      // 10. Bell Push Switch (per user image 7: bell icon + dashed line to NO switch)
+      else if (c.type === "sw_bell") {
+        const col = st.pressed ? "#16a34a" : S;
+        const x = w / 2 + 8;
+        ln(x, 12, x, 28, col);
+        ln(x, 60, x, h - 12, col);
+        circ(x, 28, 2.8, col, "#ffffff", 1.45);
+        circ(x, 60, 2.8, col, "#ffffff", 1.45);
+        ln(x, 60, st.pressed ? x : x - 11, 31, col, 2.0);
+        // Dashed actuator + bell silhouette on left
+        ln(x - 18, 44, x - 6, 44, S, 1.2, "2.5 2");
+        circ(x - 24, 39, 3.5, S, "none", 1.5);
+        el("path", { d: `M ${x-29} 52 L ${x-27} 43 Q ${x-24} 40 ${x-21} 43 L ${x-19} 52 Z`, fill: "none", stroke: S, "stroke-width": 1.5 }, g);
+        tagTxt(x - 32, 47, tag || "-SB");
+      }
+      // 11. Calling Bell (per user image 6: semicircle dome on base)
+      else if (c.type === "call_bell") {
+        const col = on ? "#ca8a04" : S;
+        const cx = w / 2, cy = h / 2 + 8;
+        ln(12, cy, cx - 10, cy, col, 1.65);
+        ln(cx + 10, cy, w - 12, cy, col, 1.65);
+        ln(cx - 10, cy, cx - 10, cy - 5, col, 1.65);
+        ln(cx + 10, cy, cx + 10, cy - 5, col, 1.65);
+        // Semicircle bell dome
+        el("path", { d: `M ${cx - 18} ${cy - 5} A 18 18 0 0 1 ${cx + 18} ${cy - 5} Z`, fill: on ? "#fef08a" : "#ffffff", stroke: col, "stroke-width": 1.75 }, g);
+        tagTxt(cx - 22, cy - 8, tag || "-H1");
+      }
+      // 12. 3-Phase / 1-Phase Motor (per user image 3: M 3~ circle with U V W leads)
       else if (c.type === "motor_3p" || c.type === "motor_3p_sd" || c.type === "pump_1p") {
-        // IEC Motor Circle M3~ / M1~
-        const cy = h / 2 + 4, r = Math.min(w, h) * 0.28;
-        el("circle", { cx: w / 2, cy, r, fill: on ? "#dcfce7" : "#ffffff", stroke: on ? "#16a34a" : S, "stroke-width": 1.85 }, g);
-        txt(w / 2, cy + 4, c.type === "pump_1p" ? "M1~" : "M3~", 10.5, on ? "#15803d" : S, "middle", 800);
+        const cy = h / 2 + 6, r = Math.min(w, h) * 0.28;
+        circ(w / 2, cy, r, on ? "#16a34a" : S, on ? "#dcfce7" : "#ffffff", 1.85);
+        txt(w / 2, cy - 1, "M", 10.5, on ? "#15803d" : S, "middle", 800);
+        txt(w / 2, cy + 10.5, c.type === "pump_1p" ? "1~" : "3~", 9.0, on ? "#15803d" : S, "middle", 800);
         (def.terms || []).forEach(t => {
           ln(t.x, t.y, t.x, cy - (t.y < cy ? r : -r), on ? "#16a34a" : S, 1.4);
         });
         tagTxt(w / 2 - r - 6, cy + 4, "-" + (tag || "M1"));
       }
+      // 13. Pilot Light / Bulb (per user image 2 & 5: circle with X cross)
       else if (c.type === "lamp" || c.type === "led_bulb" || c.type === "incan_bulb") {
-        const cx = w / 2, cy = h / 2, r = 16;
-        el("circle", { cx, cy, r, fill: on ? "#fef08a" : "#ffffff", stroke: on ? "#ca8a04" : S, "stroke-width": 1.75 }, g);
-        ln(cx - 11, cy - 11, cx + 11, cy + 11, S, 1.35);
-        ln(cx + 11, cy - 11, cx - 11, cy + 11, S, 1.35);
+        const cx = w / 2, cy = h / 2, r = 15;
+        circ(cx, cy, r, on ? "#ca8a04" : S, on ? "#fef08a" : "#ffffff", 1.8);
+        ln(cx - 10.5, cy - 10.5, cx + 10.5, cy + 10.5, on ? "#ca8a04" : S, 1.45);
+        ln(cx + 10.5, cy - 10.5, cx - 10.5, cy + 10.5, on ? "#ca8a04" : S, 1.45);
         (def.terms || []).forEach(t => ln(t.x, t.y, cx, cy + (t.y > cy ? r : -r), S, 1.4));
         tagTxt(cx - r - 4, cy + 4, "-" + (tag || "H1"));
       }
+      // 14. DC / AC Surge Protector (SPD)
       else if (c.type === "spd_dc" || c.type === "spd_ac") {
         const p1 = c.type === "spd_dc" ? "P" : "L", p2 = c.type === "spd_dc" ? "M" : "N";
         ln(tX(p1), tY(p1), tX(p1), 40, S);
@@ -3743,8 +3802,8 @@
         ln(tX("E"), 70, tX("E"), tY("E"), "#16a34a", 1.6);
         tagTxt(15, 58, c.type === "spd_dc" ? "-Fdc" : "-Fac");
       }
+      // Fallback for inverter / PV / battery / etc.
       else {
-        // Minimal clean IEC symbol block for inverter / PV / battery / switches
         bx(16, 20, w - 32, h - 40, on ? "#16a34a" : S, on ? "#f0fdf4" : "#ffffff", 1.65);
         txt(w / 2, h / 2 + 2, tag || (def ? def.name.split(" ")[0].toUpperCase() : c.type.toUpperCase()), 7.8, on ? "#15803d" : S);
         (def.terms || []).forEach(t => {
@@ -5678,7 +5737,7 @@
       setT("drawGuideText", it ? "Tocca il foglio per piegare • Tocca morsetto per collegare" : "Tap canvas to bend • Tap terminal to connect");
       setT("compSheetTitle", it ? "Aggiungi componente" : "Add Component");
       setT("drawerSub", it ? "Impara • Progetta • Simula" : "Learn • Design • Simulate");
-      setT("drawerStdBadge", it ? "v12.6 • IT · 230/400V" : "v12.6 • BD · 220/415V");
+      setT("drawerStdBadge", it ? "v12.7 • IT · 230/400V" : "v12.7 • BD · 220/415V");
       setT("mnNew", it ? "Nuovo circuito" : "New Circuit");
       setT("mnLibrary", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("mnCheck", it ? "Controllo circuito" : "Circuit Check");
@@ -5689,7 +5748,7 @@
       setT("mnStdMeta", it ? "IT → BD" : "BD → IT");
       setT("mnSoundLabel", it ? "Audio" : "Sound");
       setT("mnAbout", it ? "Informazioni" : "About");
-      setT("mnAboutVer", "v12.6");
+      setT("mnAboutVer", "v12.7");
       setT("mnGuide", it ? "Guida utente" : "User Guide");
       setT("libSheetTitle", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("tabCircuits", it ? "Circuiti pronti" : "Ready Circuits");
