@@ -6,7 +6,7 @@
   <title>Arif Elettrico</title>
   <meta name="application-name" content="AriTrico" />
   <meta name="apple-mobile-web-app-title" content="AriTrico" />
-  <meta name="app-version" content="13.0" />
+  <meta name="app-version" content="13.1" />
   <meta name="description" content="AriTrico — Learn • Design • Simulate. Electrical learning, circuit design and simulation." />
   <style>
     :root {
@@ -1679,7 +1679,7 @@
             <div class="drawer-sub" id="drawerSub">Learn • Design • Simulate</div>
           </div>
         </div>
-        <div class="drawer-badge" id="drawerStdBadge">v13.0 • BD · 220/415V</div>
+        <div class="drawer-badge" id="drawerStdBadge">v13.1 • BD · 220/415V</div>
       </div>
 
       <div class="drawer-nav">
@@ -1738,7 +1738,7 @@
         <button class="drawer-item about-bottom" onclick="openAboutPage()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span id="mnAbout">About</span>
-          <span class="drawer-meta" id="mnAboutVer">v13.0</span>
+          <span class="drawer-meta" id="mnAboutVer">v13.1</span>
         </button>
         <button class="drawer-item guide-bottom" onclick="goHome()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -3842,46 +3842,72 @@
 
       else if (c.type === "battery") {
         const sc = c.state.soc || 0, col = sc > 20 ? "#22c55e" : "#ef4444";
-        el("rect", { x: 6, y: 16, width: 128, height: 68, rx: 7, fill: "url(#gDark)", stroke: "#0f172a", "stroke-width": 1.8, filter: "url(#sh)" }, g);
-        el("rect", { x: 28, y: 12, width: 24, height: 8, rx: 2, fill: "#dc2626" }, g);
-        el("rect", { x: 88, y: 12, width: 24, height: 8, rx: 2, fill: "#171717", stroke: "#6b7280", "stroke-width": 0.6 }, g);
-        el("rect", { x: 14, y: 28, width: 112, height: 48, rx: 4, fill: "#0f172a", stroke: "#475569" }, g);
-        for (let i = 0; i < 5; i++) el("rect", { x: 20 + i * 21, y: 34, width: 17, height: 7, rx: 1.5, fill: sc >= i * 20 + 10 ? col : "#1f2937" }, g);
-        el("text", { x: 70, y: 56, "text-anchor": "middle", fill: "#e2e8f0", "font-size": 8.5, "font-weight": 900 }, g).textContent = "48V LiFePO4 · " + ((c.state.capWh || 5000) / 1000) + " kWh";
-        el("text", { x: 70, y: 69, "text-anchor": "middle", fill: col, "font-size": 9, "font-weight": 900 }, g).textContent = "SOC " + Math.round(sc) + "%";
+        const bScrew = (sx, sy, r = 3.2) => {
+          el("circle", { cx: sx, cy: sy, r: r, fill: "url(#gScrewMetal)", stroke: "#334155", "stroke-width": 0.5 }, g);
+          el("line", { x1: sx - r * 0.55, y1: sy, x2: sx + r * 0.55, y2: sy, stroke: "#1e293b", "stroke-width": 0.9 }, g);
+          el("line", { x1: sx, y1: sy - r * 0.55, x2: sx, y2: sy + r * 0.55, stroke: "#1e293b", "stroke-width": 0.9 }, g);
+        };
+        // Outer metallic rack chassis
+        el("rect", { x: 6, y: 15, width: 128, height: 70, rx: 6, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.8, filter: "url(#sh)" }, g);
+        el("rect", { x: 9, y: 18, width: 122, height: 64, rx: 4, fill: "#1e293b", stroke: "#475569", "stroke-width": 1.0 }, g);
+        // Positive (+) Red & Negative (-) Black M8 terminal boots
+        el("rect", { x: 26, y: 9, width: 28, height: 10, rx: 2.5, fill: "#dc2626", stroke: "#7f1d1d", "stroke-width": 0.9 }, g);
+        el("text", { x: 40, y: 16.5, "text-anchor": "middle", fill: "#fff", "font-size": 7.0, "font-weight": 900 }, g).textContent = "+";
+        el("rect", { x: 86, y: 9, width: 28, height: 10, rx: 2.5, fill: "#0f172a", stroke: "#64748b", "stroke-width": 0.9 }, g);
+        el("text", { x: 100, y: 16.5, "text-anchor": "middle", fill: "#cbd5e1", "font-size": 7.5, "font-weight": 900 }, g).textContent = "−";
+        // Corner rack screws
+        bScrew(14, 24, 2.5); bScrew(126, 24, 2.5); bScrew(14, 76, 2.5); bScrew(126, 76, 2.5);
+        // Recessed BMS LCD panel
+        el("rect", { x: 16, y: 27, width: 108, height: 48, rx: 4, fill: "#0f172a", stroke: "#64748b", "stroke-width": 1.1 }, g);
+        for (let i = 0; i < 5; i++) el("rect", { x: 22 + i * 20, y: 33, width: 16, height: 7.5, rx: 1.5, fill: sc >= i * 20 + 10 ? col : "#1f2937", stroke: "#334155", "stroke-width": 0.6 }, g);
+        el("text", { x: 70, y: 55, "text-anchor": "middle", fill: "#f1f5f9", "font-size": 8.0, "font-weight": 900 }, g).textContent = "48V LiFePO4 · " + ((c.state.capWh || 5000) / 1000) + " kWh";
+        el("text", { x: 70, y: 68, "text-anchor": "middle", fill: col, "font-size": 8.8, "font-weight": 900 }, g).textContent = "BMS SOC " + Math.round(sc) + "%";
       }
       else if (c.type === "hybrid_inv") {
         const ok = live && c.state.mode === "on";
-        el("rect", { x: 5, y: 5, width: 220, height: 120, rx: 8, fill: "url(#gHouse)", stroke: "#64748b", "stroke-width": 2, filter: "url(#sh)" }, g);
-        [[6, 20], [104, 20]].forEach(([y, hh]) => el("rect", { x: 9, y, width: 212, height: hh, rx: 4, fill: "#94a3b8" }, g));
-        el("rect", { x: 22, y: 40, width: 186, height: 38, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.5 }, g);
-        el("text", { x: 115, y: 53, "text-anchor": "middle", fill: st.imode === "off" ? "#fde047" : "#86efac", "font-size": 8, "font-weight": 900 }, g).textContent = st.imode === "off" ? "OFF-GRID INVERTER" : "HYBRID INVERTER";
+        el("rect", { x: 5, y: 5, width: 220, height: 120, rx: 7, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.9, filter: "url(#sh)" }, g);
+        el("rect", { x: 10, y: 10, width: 210, height: 110, rx: 4, fill: "url(#gDinFront)", stroke: "#94a3b8", "stroke-width": 1.0 }, g);
+        [[6, 20], [104, 20]].forEach(([y, hh]) => el("rect", { x: 10, y, width: 210, height: hh, rx: 3, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 0.9 }, g));
+        // Side cooling heatsink vents
+        for (let vy = 38; vy <= 92; vy += 9) {
+          el("line", { x1: 12, y1: vy, x2: 18, y2: vy, stroke: "#64748b", "stroke-width": 1.6, "stroke-linecap": "round" }, g);
+          el("line", { x1: 212, y1: vy, x2: 218, y2: vy, stroke: "#64748b", "stroke-width": 1.6, "stroke-linecap": "round" }, g);
+        }
+        el("rect", { x: 24, y: 39, width: 182, height: 40, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.6 }, g);
+        el("text", { x: 115, y: 53, "text-anchor": "middle", fill: st.imode === "off" ? "#fde047" : "#86efac", "font-size": 8.0, "font-weight": 900 }, g).textContent = st.imode === "off" ? "OFF-GRID INVERTER" : "HYBRID INVERTER";
         el("text", { x: 115, y: 67, "text-anchor": "middle", fill: ok ? "#4ade80" : "#fbbf24", "font-size": 7.2, "font-weight": 800 }, g).textContent = live ? (c.state.label || "STANDBY") : (st.imode === "off" ? "OFF-GRID MODE" : "HYBRID MODE");
         [["#22c55e", ok], ["#eab308", live && !!c.state.gridOk], ["#ef4444", live && /⛔/.test(c.state.label || "")]].forEach(([cl, on], i) => el("circle", { cx: 99 + i * 16, cy: 90, r: 4, fill: on ? cl : "#475569", stroke: "#1e293b", filter: on ? "url(#glow)" : "" }, g));
-        [["PV", 45, 34], ["BAT", 185, 34], ["GRID", 45, 100], ["LOAD", 125, 100]].forEach(([t, x, y]) => el("text", { x, y, "text-anchor": "middle", fill: "#475569", "font-size": 7.5, "font-weight": 900 }, g).textContent = t);
+        [["PV", 45, 34], ["BAT", 185, 34], ["GRID", 45, 100], ["LOAD", 125, 100]].forEach(([t, x, y]) => el("text", { x, y, "text-anchor": "middle", fill: "#334155", "font-size": 7.2, "font-weight": 900 }, g).textContent = t);
       }
       else if (c.type === "spd_dc" || c.type === "spd_ac") {
         const isDC = c.type === "spd_dc";
         const ok = !st.tripped;
-        el("rect", { x: 8, y: 4, width: 84, height: 102, rx: 7, fill: "url(#gDinCase)", stroke: INK, "stroke-width": 2.3, filter: "url(#sh)" }, g);
-        el("rect", { x: 14, y: 5, width: 72, height: 22, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.1 }, g);
-        el("rect", { x: 30, y: 83, width: 40, height: 22, rx: 4, fill: "#475569", stroke: INK, "stroke-width": 1.1 }, g);
-        el("line", { x1: 50, y1: 6, x2: 50, y2: 26, stroke: "#1e293b", "stroke-width": 1.3 }, g);
-        el("rect", { x: 14, y: 31, width: 72, height: 48, rx: 4, fill: isDC ? "#eff6ff" : "#fff7ed", stroke: isDC ? "#0284c7" : "#ea580c", "stroke-width": 1.4 }, g);
+        const spS = (sx, sy, r = 5.0) => {
+          el("circle", { cx: sx, cy: sy, r: r + 1.4, fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.7 }, g);
+          el("circle", { cx: sx, cy: sy, r: r, fill: "url(#gScrewMetal)", stroke: "#334155", "stroke-width": 0.6 }, g);
+          el("line", { x1: sx - r * 0.55, y1: sy, x2: sx + r * 0.55, y2: sy, stroke: "#1e293b", "stroke-width": 1.2, "stroke-linecap": "round" }, g);
+          el("line", { x1: sx, y1: sy - r * 0.55, x2: sx, y2: sy + r * 0.55, stroke: "#1e293b", "stroke-width": 1.2, "stroke-linecap": "round" }, g);
+        };
+        el("rect", { x: 8, y: 4, width: 84, height: 102, rx: 5, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.8, filter: "url(#sh)" }, g);
+        el("rect", { x: 14, y: 5, width: 72, height: 22, rx: 3, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 1.0 }, g);
+        el("rect", { x: 30, y: 83, width: 40, height: 22, rx: 3, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 1.0 }, g);
+        el("line", { x1: 50, y1: 6, x2: 50, y2: 26, stroke: "#64748b", "stroke-width": 1.1 }, g);
+        spS(32, 16, 4.8); spS(68, 16, 4.8); spS(50, 94, 4.8);
+        el("rect", { x: 14, y: 31, width: 72, height: 48, rx: 3.5, fill: isDC ? "#eff6ff" : "#fff7ed", stroke: isDC ? "#0284c7" : "#ea580c", "stroke-width": 1.3 }, g);
         el("rect", { x: 16, y: 33, width: 68, height: 13, rx: 2, fill: isDC ? "#0369a1" : "#c2410c" }, g);
         el("text", { x: 50, y: 42, "text-anchor": "middle", fill: "#fff", "font-size": 7.0, "font-weight": 900 }, g).textContent = isDC ? "DC SPD" : "AC SPD";
-        el("rect", { x: 33, y: 51, width: 34, height: 12, rx: 3, fill: ok ? "#16a34a" : "#dc2626", stroke: INK, "stroke-width": 1.0 }, g);
+        el("rect", { x: 33, y: 51, width: 34, height: 12, rx: 2.5, fill: ok ? "#16a34a" : "#dc2626", stroke: "#1e293b", "stroke-width": 0.9 }, g);
         el("text", { x: 50, y: 59.5, "text-anchor": "middle", fill: "#fff", "font-size": 6.2, "font-weight": 900 }, g).textContent = ok ? "OK" : "BAD";
-        el("text", { x: 50, y: 73, "text-anchor": "middle", fill: "#334155", "font-size": 6.0, "font-weight": 800 }, g).textContent = isDC ? "600V / 40kA" : "275V / 40kA";
+        el("text", { x: 50, y: 73, "text-anchor": "middle", fill: "#334155", "font-size": 5.8, "font-weight": 800 }, g).textContent = isDC ? "600V / 40kA" : "275V / 40kA";
       }
       else if (c.type === "net_meter") {
-        el("rect", { x: 5, y: 5, width: 100, height: 100, rx: 8, fill: "url(#gHouse)", stroke: "#64748b", "stroke-width": 1.8, filter: "url(#sh)" }, g);
-        [[6, 20], [84, 20]].forEach(([y, hh]) => el("rect", { x: 9, y, width: 92, height: hh, rx: 4, fill: "#94a3b8" }, g));
-        el("rect", { x: 14, y: 32, width: 82, height: 40, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.4 }, g);
-        el("text", { x: 20, y: 46, fill: "#fca5a5", "font-size": 7.5, "font-weight": 900 }, g).textContent = "IMP " + (c.state.imp || 0).toFixed(2);
-        el("text", { x: 20, y: 60, fill: "#86efac", "font-size": 7.5, "font-weight": 900 }, g).textContent = "EXP " + (c.state.exp || 0).toFixed(2);
-        el("text", { x: 90, y: 68, "text-anchor": "end", fill: "#4ade80", "font-size": 6.5, "font-weight": 800 }, g).textContent = "kWh";
-        el("text", { x: 55, y: 81, "text-anchor": "middle", fill: "#475569", "font-size": 6.5, "font-weight": 900 }, g).textContent = "NET METER";
+        el("rect", { x: 5, y: 5, width: 100, height: 100, rx: 6, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.8, filter: "url(#sh)" }, g);
+        [[6, 20], [84, 20]].forEach(([y, hh]) => el("rect", { x: 9, y, width: 92, height: hh, rx: 3, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 0.9 }, g));
+        el("rect", { x: 14, y: 31, width: 82, height: 42, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.5 }, g);
+        el("text", { x: 20, y: 45, fill: "#fca5a5", "font-size": 7.5, "font-weight": 900, "font-family": "monospace" }, g).textContent = "IMP " + (c.state.imp || 0).toFixed(2);
+        el("text", { x: 20, y: 59, fill: "#86efac", "font-size": 7.5, "font-weight": 900, "font-family": "monospace" }, g).textContent = "EXP " + (c.state.exp || 0).toFixed(2);
+        el("text", { x: 90, y: 68, "text-anchor": "end", fill: "#4ade80", "font-size": 6.2, "font-weight": 800 }, g).textContent = "kWh";
+        el("text", { x: 55, y: 80.5, "text-anchor": "middle", fill: "#334155", "font-size": 6.2, "font-weight": 900 }, g).textContent = "NET METER · BI-DIR";
       }
       else if (c.type === "dc_load") {
         const on = live && !!c.state.on;
@@ -3904,7 +3930,7 @@
       }
 
       else if (c.type === "pv_array") {
-        el("rect", { x: 4, y: 3, width: 152, height: 76, rx: 4, fill: "#cbd5e1", stroke: "#475569", "stroke-width": 1.6, filter: "url(#sh)" }, g);
+        el("rect", { x: 4, y: 3, width: 152, height: 76, rx: 4, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.8, filter: "url(#sh)" }, g);
         el("rect", { x: 8, y: 7, width: 144, height: 68, rx: 2, fill: "#0b2a63" }, g);
         for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) el("rect", { x: 10 + i * 17.8, y: 9 + j * 16.4, width: 16.6, height: 15.2, rx: 1.5, fill: "#1e40af", stroke: "#3b82f6", "stroke-width": 0.5 }, g);
         for (let i = 0; i < 8; i++) el("line", { x1: 18.9 + i * 17.8, y1: 9, x2: 18.9 + i * 17.8, y2: 74, stroke: "#93c5fd", "stroke-width": 0.4, opacity: 0.7 }, g);
@@ -3915,8 +3941,9 @@
       }
       else if (c.type === "inverter") {
         const ok = live && c.state.mode === "on";
-        el("rect", { x: 5, y: 5, width: 150, height: 110, rx: 8, fill: "url(#gHouse)", stroke: "#64748b", "stroke-width": 2, filter: "url(#sh)" }, g);
-        [[6, 20], [94, 20]].forEach(([y, hh]) => el("rect", { x: 9, y, width: 142, height: hh, rx: 4, fill: "#94a3b8" }, g));
+        el("rect", { x: 5, y: 5, width: 150, height: 110, rx: 7, fill: "url(#gDinReal)", stroke: "#334155", "stroke-width": 1.9, filter: "url(#sh)" }, g);
+        el("rect", { x: 9, y: 9, width: 142, height: 102, rx: 4, fill: "url(#gDinFront)", stroke: "#94a3b8", "stroke-width": 0.9 }, g);
+        [[6, 20], [94, 20]].forEach(([y, hh]) => el("rect", { x: 10, y, width: 140, height: hh, rx: 3, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 0.9 }, g));
         el("rect", { x: 22, y: 40, width: 116, height: 38, rx: 4, fill: "#052e16", stroke: "#14532d", "stroke-width": 1.5 }, g);
         el("text", { x: 80, y: 53, "text-anchor": "middle", fill: "#86efac", "font-size": 8, "font-weight": 900 }, g).textContent = "GRID-TIE INVERTER";
         el("text", { x: 80, y: 67, "text-anchor": "middle", fill: ok ? "#4ade80" : "#fbbf24", "font-size": 7.2, "font-weight": 800 }, g).textContent = live ? (c.state.label || "STANDBY") : "STANDBY";
@@ -5816,7 +5843,7 @@
       setT("drawGuideText", it ? "Tocca il foglio per piegare • Tocca morsetto per collegare" : "Tap canvas to bend • Tap terminal to connect");
       setT("compSheetTitle", it ? "Aggiungi componente" : "Add Component");
       setT("drawerSub", it ? "Impara • Progetta • Simula" : "Learn • Design • Simulate");
-      setT("drawerStdBadge", it ? "v13.0 • IT · 230/400V" : "v13.0 • BD · 220/415V");
+      setT("drawerStdBadge", it ? "v13.1 • IT · 230/400V" : "v13.1 • BD · 220/415V");
       setT("mnNew", it ? "Nuovo circuito" : "New Circuit");
       setT("mnLibrary", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("mnCheck", it ? "Controllo circuito" : "Circuit Check");
@@ -5827,7 +5854,7 @@
       setT("mnStdMeta", it ? "IT → BD" : "BD → IT");
       setT("mnSoundLabel", it ? "Audio" : "Sound");
       setT("mnAbout", it ? "Informazioni" : "About");
-      setT("mnAboutVer", "v13.0");
+      setT("mnAboutVer", "v13.1");
       setT("mnGuide", it ? "Guida utente" : "User Guide");
       setT("libSheetTitle", it ? "Circuiti e Kit" : "Circuits & Kits");
       setT("tabCircuits", it ? "Circuiti pronti" : "Ready Circuits");
@@ -5870,7 +5897,7 @@
             <div class="about-hero-meta">
               <h1>AriTrico</h1>
               <div class="about-hero-sub">di Arif Elettrico • Impara • Progetta • Simula</div>
-              <div class="about-ver-pill">Versione 13.0 • Dicembre 2026</div>
+              <div class="about-ver-pill">Versione 13.1 • Dicembre 2026</div>
             </div>
           </div>
 
@@ -5922,7 +5949,7 @@
             <h2>📋 Dettagli app</h2>
             <div class="about-kv">
               <div class="about-kv-item"><small>Nome app</small><strong>AriTrico (Arif Elettrico)</strong></div>
-              <div class="about-kv-item"><small>Versione</small><strong>13.0 (Dicembre 2026)</strong></div>
+              <div class="about-kv-item"><small>Versione</small><strong>13.1 (Dicembre 2026)</strong></div>
               <div class="about-kv-item"><small>Piattaforma</small><strong>Web &amp; PWA Offline</strong></div>
               <div class="about-kv-item"><small>Standard</small><strong>BD 220/415V • IT 230/400V</strong></div>
               <div class="about-kv-item"><small>Archivio</small><strong>Locale (dispositivo)</strong></div>
@@ -5951,7 +5978,7 @@
             <div class="about-hero-meta">
               <h1>AriTrico</h1>
               <div class="about-hero-sub">by Arif Elettrico • Learn • Design • Simulate</div>
-              <div class="about-ver-pill">Version 13.0 • December 2026</div>
+              <div class="about-ver-pill">Version 13.1 • December 2026</div>
             </div>
           </div>
 
@@ -6004,7 +6031,7 @@
             <h2>📋 App Information</h2>
             <div class="about-kv">
               <div class="about-kv-item"><small>App Name</small><strong>AriTrico (Arif Elettrico)</strong></div>
-              <div class="about-kv-item"><small>Version</small><strong>13.0 (December 2026)</strong></div>
+              <div class="about-kv-item"><small>Version</small><strong>13.1 (December 2026)</strong></div>
               <div class="about-kv-item"><small>Platform</small><strong>Web &amp; Offline PWA</strong></div>
               <div class="about-kv-item"><small>Standards</small><strong>BD 220/415V • IT 230/400V</strong></div>
               <div class="about-kv-item"><small>Storage</small><strong>Local Browser (localStorage)</strong></div>
